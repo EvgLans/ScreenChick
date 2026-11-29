@@ -20,6 +20,7 @@
   <img src="docs/demo-en.gif" alt="Animation: on a park's page, marks are placed with a rectangle, an oval, a lasso and a click, an address is redacted, the rest is blurred, the shot is saved to disk, and then two shots with five notes are sent to a chat and to a console" width="100%">
 </p>
 <p align="center"><sub>The park's page, the chat and the console are made up. The marks, the toolbar, the strip, the settings and everything pasted are real, drawn by the app itself.</sub></p>
+<p align="center"><a href="https://www.youtube.com/watch?v=mCw67eFVSpU"><b>▶ Watch it with sound on YouTube</b></a></p>
 
 ## How it works
 
