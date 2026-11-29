@@ -58,13 +58,66 @@ Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Registry]
-; The same value the app's own autostart setting reads and writes.
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "ScreenChick"; ValueData: """{app}\{#AppExe}"""; Tasks: autostart
+; The same value the app's own autostart setting reads and writes. An update leaves it as the user has it.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "ScreenChick"; ValueData: """{app}\{#AppExe}"""; Tasks: autostart; Check: not IsUpdate
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; An update from the app's settings is silent, so nobody can tick that box. The app was running, so it starts again.
+Filename: "{app}\{#AppExe}"; Flags: nowait; Check: IsUpdate
 
 [Code]
+// The app passes /UPDATE=1 when it updates itself.
+function IsUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:UPDATE|0}') = '1';
+end;
+
+// The app passes its process id along with /UPDATE=1 and then closes. Setup looks for files in use within
+// a tenth of a second of starting, so without this wait it would meet the app on its way out and give up.
+function OpenProcess(Access: Cardinal; InheritHandle: BOOL; ProcessId: Cardinal): THandle;
+  external 'OpenProcess@kernel32.dll stdcall';
+function WaitForSingleObject(Handle: THandle; Milliseconds: Cardinal): Cardinal;
+  external 'WaitForSingleObject@kernel32.dll stdcall';
+function CloseHandle(Handle: THandle): BOOL;
+  external 'CloseHandle@kernel32.dll stdcall';
+
+// An app running as administrator can't be waited for by process id from here, but its file tells the same:
+// Windows doesn't let anyone open a running program for writing.
+procedure WaitForFile(const Path: String);
+var
+  Attempt: Integer;
+  Stream: TFileStream;
+begin
+  for Attempt := 1 to 150 do
+  begin
+    if not FileExists(Path) then Exit;
+    try
+      Stream := TFileStream.Create(Path, fmOpenReadWrite or fmShareExclusive);
+      Stream.Free;
+      Exit;
+    except
+      Sleep(200);
+    end;
+  end;
+end;
+
+function InitializeSetup: Boolean;
+var
+  App: THandle;
+begin
+  if IsUpdate then
+  begin
+    App := OpenProcess($100000 { SYNCHRONIZE }, False, StrToIntDef(ExpandConstant('{param:WAITPID|0}'), 0));
+    if App <> 0 then
+    begin
+      WaitForSingleObject(App, 30000);
+      CloseHandle(App);
+    end;
+    WaitForFile(ExpandConstant('{param:WAITEXE|}'));
+  end;
+  Result := True;
+end;
 // Autostart may have been turned on in the app's settings, so this can't depend on the install task.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin

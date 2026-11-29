@@ -76,6 +76,19 @@
             <Button Style="{StaticResource PlainButton}" Content="{x:Static l:L.StripNewShot}" Margin="0,2,0,4" Click="OnNewShot" />
             <Button x:Name="PasteButton" Style="{StaticResource PlainButton}" Background="#FFC400" Foreground="#202124"
                     FontWeight="SemiBold" Content="{x:Static l:L.StripPasteArmed}" Click="OnPaste" />
+            <UniformGrid Columns="2" Margin="-2,4,-2,0">
+                <Button Style="{StaticResource PlainButton}" Padding="4,6" Margin="2,0" Content="{x:Static l:L.StripTerminal}"
+                        ToolTip="{x:Static l:L.StripTerminalTip}" Click="OnTerminalPaste" />
+                <Button Style="{StaticResource PlainButton}" Padding="4,6" Margin="2,0" Content="{x:Static l:L.StripSave}"
+                        ToolTip="{x:Static l:L.StripSaveTip}" Click="OnSaveToggle" />
+            </UniformGrid>
+            <!-- A menu would need focus, and the strip must never take it from the chat. -->
+            <UniformGrid x:Name="SaveChoices" Columns="2" Margin="-2,4,-2,0" Visibility="Collapsed">
+                <Button Style="{StaticResource PlainButton}" Background="#2C2D31" Padding="4,6" Margin="2,0"
+                        Content="{x:Static l:L.SaveClean}" Click="OnSaveClean" />
+                <Button Style="{StaticResource PlainButton}" Background="#2C2D31" Padding="4,6" Margin="2,0"
+                        Content="{x:Static l:L.SaveWithComments}" Click="OnSaveWithComments" />
+            </UniformGrid>
             <TextBlock x:Name="StatusText" Foreground="#AAAAAA" FontSize="11" Margin="2,6,2,0" TextWrapping="Wrap" />
             <Button Style="{StaticResource PlainButton}" Content="{x:Static l:L.StripClear}" Background="Transparent"
                     Foreground="#888888" Padding="2" Margin="0,4,0,0" Click="OnClear" />

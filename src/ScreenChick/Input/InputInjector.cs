@@ -27,6 +27,19 @@ internal static class InputInjector
         NativeMethods.SetForegroundWindow(hwnd);
     }
 
+    /// <summary>Gives back a right click that turned out to be meant for the window after all.</summary>
+    public static void SendRightClick() => Send(
+        MouseButton(NativeMethods.MOUSEEVENTF_RIGHTDOWN), MouseButton(NativeMethods.MOUSEEVENTF_RIGHTUP));
+
+    private static NativeMethods.INPUT MouseButton(uint flags) => new()
+    {
+        type = NativeMethods.INPUT_MOUSE,
+        u = new NativeMethods.InputUnion
+        {
+            mi = new NativeMethods.MOUSEINPUT { dwFlags = flags, dwExtraInfo = OwnInputTag },
+        },
+    };
+
     public static bool IsKeyHeld(int vk) => (NativeMethods.GetAsyncKeyState(vk) & 0x8000) != 0;
 
     private static NativeMethods.INPUT Key(int vk, bool up) => new()

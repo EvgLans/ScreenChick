@@ -8,7 +8,7 @@
 
 <h3 align="center">Circle it, comment it, press Ctrl+V. The chat knows exactly what you mean.</h3>
 
-<p align="center">Annotated screenshots for AI assistants and team chats.</p>
+<p align="center">Screenshots with marks and notes for AI assistants, consoles and team chats.<br><b>Free and open source: no ads, no subscriptions, no sign-up.</b></p>
 
 <p align="center">
   <a href="https://github.com/EvgLans/ScreenChick/releases/latest"><img alt="Download for Windows" src="https://img.shields.io/badge/Download-for_Windows-FFC400?style=for-the-badge&labelColor=202124"></a>
@@ -17,9 +17,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/demo-en.gif" alt="Animation: capturing a pricing page, adding two marks with comments and pasting the shot and comments into a chat with Ctrl+V" width="100%">
+  <img src="docs/demo-en.gif" alt="Animation: on a park's page, marks are placed with a rectangle, an oval, a lasso and a click, an address is redacted, the rest is blurred, the shot is saved to disk, and then two shots with five notes are sent to a chat and to a console" width="100%">
 </p>
-<p align="center"><sub>The pricing page and the chat are made up. The marks, the toolbar and the strip are real, drawn by the app itself.</sub></p>
+<p align="center"><sub>The park's page, the chat and the console are made up. The marks, the toolbar, the strip, the settings and everything pasted are real, drawn by the app itself.</sub></p>
 
 ## How it works
 
@@ -31,28 +31,46 @@
   </tr>
   <tr>
     <td valign="top"><b>Print Screen</b> freezes the monitor under your cursor. You can change the key in settings.</td>
-    <td valign="top">Circle a spot or click it, then type a comment. Redact or crop whatever shouldn't be seen.</td>
-    <td valign="top">Put the cursor in the chat box and press <b>Ctrl+V</b>. Shots go in first, then the comments. You press Send yourself.</td>
+    <td valign="top">Circle a spot with a rectangle, an oval or a lasso and type a note. Redact, crop or blur whatever shouldn't be seen.</td>
+    <td valign="top">Put the cursor in the chat box or the console and press <b>Ctrl+V</b>. The shots go in with their notes. You press Send yourself.</td>
   </tr>
 </table>
 
-Here's what lands in the chat box, with the shots waiting in the side strip:
+<p align="center"><img src="docs/overlay-en.png" alt="Capture mode: mark A1 is a rectangle, A2 an oval, A3 a lasso and A4 a pin, and an address is redacted" width="100%"></p>
+
+### Into a chat
+
+The shots and notes go in one message, and stay in the side strip so you can paste them somewhere else too:
 
 <table>
   <tr>
-    <td width="74%"><img src="docs/chat-en.png" alt="A chat box with two pasted shots and comments numbered A1, A2, A3 and B1"></td>
-    <td valign="top" align="center"><img src="docs/strip-en.png" alt="The side strip with two shots, the Paste button and the Clear button"></td>
+    <td width="78%"><img src="docs/chat-en.png" alt="A chat: the message sent has two shots and notes A1 to A4 and B1, and the assistant replies that it sees both shots and every note"></td>
+    <td valign="middle" align="center"><img src="docs/strip-en.png" alt="The side strip with two shots and the Paste, To console and Save buttons" width="190"></td>
   </tr>
 </table>
 
+### Into a console
+
+The same Ctrl+V works in Claude Code and other programs in a terminal. No more saving a screenshot and explaining where it is:
+
+<p align="center"><img src="docs/terminal-en.png" alt="A console: [Image #1], [Image #2] and all the notes are pasted, and the agent lists each of them" width="80%"></p>
+
 ## Features
 
-- **Numbered marks.** Every comment says which spot it's about: A1, A2, B1.
-- **Redact and crop.** The final image is rebuilt from scratch, so the original pixels don't survive under a redaction.
-- **Up to 26 shots at a time.** They all go in with one Ctrl+V.
-- **One set of shots, many chats.** Shots stay in the strip after pasting until you clear them.
-- **Stays out of your way.** Copy something else and Ctrl+V pastes that. The strip's button still pastes the shots.
-- **English and Russian.** The language follows Windows, or you can pick it in settings.
+| | |
+|---|---|
+| **Marks of any shape** | A rectangle, an oval, a point-by-point lasso or just a click. Each has a number (A1, A2, B1), so a note says which spot it's about. |
+| **Paste into a chat** | Up to 26 shots with notes in one Ctrl+V. They stay in the strip until you clear it, so they can go into another chat too. |
+| **Paste into a console** | Ctrl+V or a right click. Claude Code shows the shots as `[Image #1]`. |
+| **Blur** | Blurs everything except the marks, as strongly as you choose. |
+| **Redact and crop** | The final image is rebuilt from scratch, so the original pixels don't survive under a redaction. |
+| **Save to disk** | A plain screenshot without notes, or one with the notes on the picture. |
+| **Undo** | Ctrl+Z and Ctrl+Y with no step limit. |
+| **Stays out of your way** | Copy something in another program after a shot and Ctrl+V pastes that. The strip's button still pastes the shots. |
+| **Updates at a button press** | The app downloads the new version from GitHub, checks it and updates itself. |
+| **English and Russian** | The language follows Windows, or you can pick it in settings. |
+
+<p align="center"><img src="docs/blur-en.png" alt="Blur: only the circled button, ducklings, pond on the map and the spot at the pin stay sharp" width="100%"></p>
 
 ## Install
 
@@ -70,18 +88,24 @@ The installer isn't signed, so Windows may warn you. Click "More info", then "Ru
 <summary><b>Updating and uninstalling</b></summary>
 <br>
 
-Before updating or uninstalling, quit the app from its tray menu. To remove it, use Apps in Windows Settings. Your settings file in `%APPDATA%\ScreenChick` stays behind.
+From version 1.5.2 the app updates itself: Settings → Check for updates. It downloads the installer from the latest release, compares its checksum, closes, updates and starts again. "Check for updates at start" tells you about a new version by itself, but only the button ever installs one. A copy built from source isn't updated; the app shows the release page instead.
+
+The app isn't signed, so an antivirus may stop the installer. If it won't let the installer start, the app opens again in its old version, and you can download the new one from the release page.
+
+If you update by hand or uninstall, quit the app from its tray menu first. To remove it, use Apps in Windows Settings. Your settings file in `%APPDATA%\ScreenChick`, temporary files in `%LOCALAPPDATA%\ScreenChick` and the shots you saved stay behind.
 
 </details>
 
 ## Where it works
 
-| Chat | Pasting shots and text |
+| Where to paste | Shots and text |
 |---|---|
 | Claude | ✅ |
-| Telegram | ✅ |
 | ChatGPT | ✅ |
 | Google AI Mode | ✅ |
+| Telegram | ✅ |
+| Claude Code in the classic Windows console | ✅ |
+| Claude Code in Windows Terminal and the VS Code terminal | should work, not tested yet |
 | WhatsApp, Cursor and others | not tested yet, please report in [Issues](https://github.com/EvgLans/ScreenChick/issues) |
 
 The app has been tested on one Windows 10 PC. Linux and macOS aren't supported, because it's built on WPF and Windows features.
@@ -92,14 +116,61 @@ The app lives in the tray. Left-click takes a shot, right-click opens the menu w
 
 | In capture mode | |
 |---|---|
-| `1` / `2` / `3` | mark / redact / crop |
-| mouse wheel | redaction thickness |
+| `1` / `2` / `3` / `4` | mark / redact / crop / blur everything except the marks |
+| `1` again | mark shape: rectangle, oval, lasso |
+| `Shift` while drawing | an even square or circle |
+| mouse wheel | redaction thickness, or blur strength over the slider |
 | `Ctrl+Z` / `Ctrl+Y` | undo / redo, with no step limit |
 | click a mark | edit or delete it |
-| `Enter` | save the shot |
+| `Ctrl+S` | save to disk without notes (crop, redactions and blur stay); the app asks where |
+| `Ctrl+Shift+S` | the same with the notes on the picture |
+| `Enter` | done, the shot goes to the strip |
 | `Esc` | exit without saving (press twice if you've made edits) |
 
 A mark and the shot's letter stay out of the area you circled. They only end up inside it when there's no room around it.
+
+<details>
+<summary><b>Lasso</b></summary>
+<br>
+
+- Each click places a point, and straight lines join the points. A click on the first point, a double click or `Enter` closes the area.
+- `Shift` turns the line level, upright or diagonal. `Backspace` removes the last point, `Esc` cancels the lasso.
+- While the lasso is selected, click a mark's number to open that mark.
+
+</details>
+
+<details>
+<summary><b>Blur</b></summary>
+<br>
+
+- `4` or the Blur button blurs everything except the marks. The slider in the toolbar, or the mouse wheel over it, changes the strength. A mark made by a click keeps a clear circle around it.
+- The blur shows right away and stays on the shot everywhere: in chats, in a console and when saved.
+- Blurred text can sometimes be recovered, especially when the blur is weak. Redact passwords and personal data instead: no original pixels survive under a redaction, and none get into the blur around it.
+
+</details>
+
+<details>
+<summary><b>Pasting into a console</b></summary>
+<br>
+
+- A console only accepts text, so shots are written to temporary files, and their paths and your notes are pasted into the console. Claude Code shows such paths as `[Image #1]`.
+- Everything is pasted on one line, and the app never presses Enter. Line breaks in notes become spaces, so the console can't take them for Enter.
+- In the classic console a right click pastes the shots too, if you haven't copied anything since. If text is selected in the console, a right click copies it, as always.
+- The app recognizes the classic console and Windows Terminal by itself. If the console is inside another program, such as VS Code, put the cursor there and press "To console" in the strip.
+- If a console runs as administrator, Windows keeps ordinary programs out of it and hides key presses there from them. Choose "Restart as administrator" in the tray menu or turn on "Run as administrator" in settings. Windows asks you to confirm every such start. If you don't need administrator rights, it's easier to open a regular console: Claude Code works in it.
+- It doesn't work over SSH, because the files are on your computer.
+
+</details>
+
+<details>
+<summary><b>Saving to disk</b></summary>
+<br>
+
+- In capture mode, use `Ctrl+S`, `Ctrl+Shift+S` or the Save button. The strip's Save button writes all the shots at once.
+- Notes sit next to their marks and don't cover anything. If there's no room, the note goes below the picture.
+- The app asks where to save every time and suggests `Pictures\ScreenChick`. You can change that folder in settings. If the strip has several shots, you pick one folder for all of them, and files already in it are never overwritten.
+
+</details>
 
 <details>
 <summary><b>How Ctrl+V behaves</b></summary>
@@ -108,18 +179,21 @@ A mark and the shot's letter stay out of the area you circled. They only end up 
 - While the strip is empty, Ctrl+V works as usual.
 - While the strip has shots, Ctrl+V pastes them into any window, as many times as you like.
 - If you copy something after taking a shot or pasting, Ctrl+V pastes what you copied. The shots stay in the strip, and its Paste button still works.
+- A console is the exception: if you copied something in the console itself, Ctrl+V there still pastes the shots. Claude Code copies whatever you select with the mouse by itself, so otherwise the shots would get lost. In that case a right click pastes the shots once, and text again after that.
 - If you switch windows during a paste, it stops so your shots don't land in the wrong place. The strip stays as it was, but shots that already went in get pasted again if you retry.
 - If a chat doesn't accept all the shots, increase the pause between images in settings.
-- Ctrl+V isn't intercepted in windows running as administrator. That's how Windows security works.
+- Ctrl+V isn't intercepted in windows running as administrator. That's how Windows security works. Running ScreenChick as administrator helps: from the tray menu or with the checkbox in settings.
 
 </details>
 
 ## Privacy
 
-- The app has no network code, no telemetry and no online updates.
-- Shots are kept in memory only and disappear when you clear the strip or quit. Only settings are written to disk.
+- There is no telemetry. The app goes online only when you press "Check for updates" or "Update" in settings, or if you turned on the check at start there (it's off by default): it asks GitHub for the latest version and downloads the installer. Nothing about you or your shots is sent. All network code is in [`Updater.cs`](src/ScreenChick/Updating/Updater.cs).
+- Shots are kept in memory and disappear when you clear the strip or quit. They only reach the disk if you save them yourself or paste them into a console.
+- For a console, shots are written to `%LOCALAPPDATA%\ScreenChick\console`. While running, the app deletes files older than a day by itself, and "Delete temporary files" in settings deletes them right away. It doesn't touch the shots you saved.
+- The program inside the console may keep its own copy of the picture. ScreenChick has no control over that.
 - Shots stay out of the Windows clipboard history (Win+V) and its cloud sync.
-- For the capture key and Ctrl+V to work, the app installs a global keyboard hook. It sees every key press, but only acts on those two and records nothing. You can check this in [`KeyRouter.cs`](src/ScreenChick/Input/KeyRouter.cs). Because of this hook, antivirus software may be wary of the app.
+- For the capture key and Ctrl+V to work, the app installs a global keyboard hook. It sees every key press, but only acts on those two and records nothing. While the strip has shots, the mouse is hooked the same way, and it only acts on a right click in a console. The app also learns that the clipboard has changed, but doesn't read it. You can check this in [`KeyRouter.cs`](src/ScreenChick/Input/KeyRouter.cs) and [`RightClickRouter.cs`](src/ScreenChick/Input/RightClickRouter.cs). Because of this hook, antivirus software may be wary of the app.
 
 <details>
 <summary><b>Building from source</b></summary>

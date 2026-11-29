@@ -31,23 +31,27 @@ public readonly record struct PixelRect(int X, int Y, int Width, int Height)
         new(Math.Clamp(p.X, X, Right), Math.Clamp(p.Y, Y, Bottom));
 }
 
-/// <summary>A numbered place on a shot. A zero-size area is a pin: a click rather than a drag.</summary>
-public sealed record Mark(PixelRect Area, string Comment);
-
 public sealed record RedactionStroke(ImmutableArray<PixelPoint> Points, int Thickness);
 
 /// <summary>Everything the user has done to a shot. Immutable, so undo is a stack of these.</summary>
 public sealed record ShotState(
     ImmutableList<Mark> Marks,
     ImmutableList<RedactionStroke> Redactions,
-    PixelRect? Crop)
+    PixelRect? Crop,
+    int Blur = 0)
 {
+    /// <summary>Blur runs from 0, meaning off, to this.</summary>
+    public const int MaxBlur = 10;
+
+
     public static readonly ShotState Empty =
         new(ImmutableList<Mark>.Empty, ImmutableList<RedactionStroke>.Empty, null);
 
     public int CommentCount => Marks.Count(m => !string.IsNullOrWhiteSpace(m.Comment));
 
-    public ShotState AddMark(PixelRect area) => this with { Marks = Marks.Add(new Mark(area, "")) };
+    public ShotState AddMark(PixelRect area) => AddMark(new Mark(area, ""));
+
+    public ShotState AddMark(Mark mark) => this with { Marks = Marks.Add(mark) };
 
     public ShotState WithComment(int index, string comment) =>
         this with { Marks = Marks.SetItem(index, Marks[index] with { Comment = comment }) };
@@ -57,10 +61,12 @@ public sealed record ShotState(
     public ShotState AddRedaction(RedactionStroke stroke) =>
         this with { Redactions = Redactions.Add(stroke) };
 
+    public ShotState WithBlur(int level) => this with { Blur = Math.Clamp(level, 0, MaxBlur) };
+
     /// <summary>Marks left entirely outside the crop would point at nothing, so they go with it.</summary>
     public ShotState ApplyCrop(PixelRect crop) => this with
     {
         Crop = crop,
-        Marks = Marks.RemoveAll(m => !m.Area.Intersects(crop)),
+        Marks = Marks.RemoveAll(m => !m.Intersects(crop)),
     };
 }

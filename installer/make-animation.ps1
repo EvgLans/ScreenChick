@@ -1,27 +1,36 @@
 # Builds docs\demo.gif and docs\demo-en.gif from frames the app's own code renders offscreen.
+# -Frames takes a folder where they have already been rendered, with subfolders ru and en.
+param([string]$Frames)
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path $PSScriptRoot
-$frames = Join-Path $env:TEMP 'screenchick-animation'
 $project = Join-Path $root 'tests\ScreenChick.Tests\ScreenChick.Tests.csproj'
+$rendered = [bool]$Frames
 
-$env:SCREENCHICK_ANIMATION_DIR = $frames
-& dotnet test $project --filter 'FullyQualifiedName~Writes_animation_frames_when_asked' --nologo --verbosity quiet
-if ($LASTEXITCODE -ne 0) { throw 'Rendering the frames failed.' }
-Remove-Item Env:\SCREENCHICK_ANIMATION_DIR
+if (-not $rendered) {
+    $Frames = Join-Path $env:TEMP 'screenchick-animation'
+    $env:SCREENCHICK_ANIMATION_DIR = $Frames
+    & dotnet test $project --filter 'FullyQualifiedName~Writes_animation_frames_when_asked' --nologo --verbosity quiet
+    if ($LASTEXITCODE -ne 0) { throw 'Rendering the frames failed.' }
+    Remove-Item Env:\SCREENCHICK_ANIMATION_DIR
+}
 
-Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
+Add-Type -ReferencedAssemblies System.Drawing, System.Core -TypeDefinition @'
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 
+// Frames are named <number>_<ticks>[_f].png. A tick is 40 ms, and _f marks a frame of a fade.
 public static class GifMaker
 {
     private const int Transparent = 255;
+    private const int TickHundredths = 4;
+    private const double NewSceneShare = 0.3;
 
     private sealed class Box
     {
@@ -40,68 +49,123 @@ public static class GifMaker
                 var range = values.Max() - values.Min();
                 if (range >= Range) { Range = range; Channel = channel; }
             }
-            // Rare colors still get room: the small orange outlines matter as much as the white page.
+            // Rare colors still get room: the small orange outlines matter as much as the page behind them.
             Score = Range * Math.Sqrt(colors.Sum(c => Math.Log(c.Value + 1.0)));
         }
     }
 
-    public static void Make(string framesDir, string output)
+    private static bool IsFade(string file) { return Path.GetFileNameWithoutExtension(file).EndsWith("_f"); }
+
+    private static int Ticks(string file) { return int.Parse(Path.GetFileNameWithoutExtension(file).Split('_')[1]); }
+
+    public static void Make(string framesDir, string output, int width, int height)
     {
         var files = Directory.GetFiles(framesDir, "*.png").OrderBy(f => f, StringComparer.Ordinal).ToArray();
-        int width, height;
+
+        // One palette for everything would turn the blurred page and the sky into stripes, so each scene has its own.
+        var palettes = new int[files.Length][];
         var counts = new Dictionary<int, int>();
-
-        // Fades would crowd out the exact colors of the settled frames, and they pass too quickly to need their own.
-        foreach (var file in files.Where(f => !Path.GetFileNameWithoutExtension(f).EndsWith("_f")))
+        var sceneStart = 0;
+        var sceneImages = 0;
+        int[] settled = null;
+        for (var i = 0; i < files.Length; i++)
         {
-            foreach (var pixel in Load(file, out width, out height))
+            if (IsFade(files[i])) continue;
+
+            var pixels = Load(files[i], width, height);
+            var begin = i;
+            while (begin > 0 && IsFade(files[begin - 1])) begin--;
+            if (settled != null && Difference(settled, pixels) > NewSceneShare)
             {
-                int seen;
-                counts.TryGetValue(pixel, out seen);
-                counts[pixel] = seen + 1;
+                Fill(palettes, sceneStart, begin, BuildPalette(counts));
+                counts = new Dictionary<int, int>();
+                sceneStart = begin;
+                sceneImages = 0;
             }
+            // Frames of one scene are much alike, so every third one is plenty to choose colors from.
+            if (sceneImages++ % 3 == 0) Count(counts, pixels);
+            settled = pixels;
         }
+        Fill(palettes, sceneStart, files.Length, BuildPalette(counts));
 
-        var palette = BuildPalette(counts);
-        var nearest = new Dictionary<int, byte>();
-
-        Load(files[0], out width, out height);
         using (var stream = new FileStream(output, FileMode.Create))
         {
-            WriteHeader(stream, width, height, palette);
-            byte[] canvas = null;
-            foreach (var file in files)
+            WriteHeader(stream, width, height);
+            int[] canvas = null;
+            int[] current = null;
+            var nearest = new Dictionary<int, byte>();
+            var skipped = 0;
+            for (var i = 0; i < files.Length; i++)
             {
-                var pixels = Load(file, out width, out height);
-                var mapped = new byte[width * height];
-                for (var i = 0; i < mapped.Length; i++)
+                // A fade changes the whole picture every tick, so half of its frames are enough for a GIF.
+                if (IsFade(files[i]) && i + 1 < files.Length && IsFade(files[i + 1]) && skipped == 0)
+                {
+                    skipped = Ticks(files[i]);
+                    continue;
+                }
+                if (!ReferenceEquals(current, palettes[i])) { current = palettes[i]; nearest.Clear(); }
+                var pixels = Load(files[i], width, height);
+                var mapped = new byte[pixels.Length];
+                var displayed = new int[pixels.Length];
+                for (var p = 0; p < mapped.Length; p++)
                 {
                     byte index;
-                    if (!nearest.TryGetValue(pixels[i], out index))
+                    if (!nearest.TryGetValue(pixels[p], out index))
                     {
-                        index = Nearest(palette, pixels[i]);
-                        nearest[pixels[i]] = index;
+                        index = Nearest(current, pixels[p]);
+                        nearest[pixels[p]] = index;
                     }
-                    mapped[i] = index;
+                    mapped[p] = index;
+                    displayed[p] = current[index];
                 }
-                var delay = int.Parse(Path.GetFileNameWithoutExtension(file).Split('_')[1]) / 10;
-                WriteFrame(stream, mapped, canvas, width, height, delay);
-                canvas = mapped;
+                WriteFrame(stream, mapped, displayed, canvas, current, width, height, (Ticks(files[i]) + skipped) * TickHundredths);
+                skipped = 0;
+                canvas = displayed;
             }
             stream.WriteByte(0x3B);
         }
     }
 
-    private static int[] Load(string file, out int width, out int height)
+    private static void Fill(int[][] palettes, int from, int to, int[] palette)
+    {
+        for (var i = from; i < to; i++) palettes[i] = palette;
+    }
+
+    private static double Difference(int[] a, int[] b)
+    {
+        var changed = 0;
+        for (var i = 0; i < a.Length; i += 7) if (a[i] != b[i]) changed++;
+        return changed / (a.Length / 7.0);
+    }
+
+    private static void Count(Dictionary<int, int> counts, int[] pixels)
+    {
+        foreach (var pixel in pixels)
+        {
+            int seen;
+            counts.TryGetValue(pixel, out seen);
+            counts[pixel] = seen + 1;
+        }
+    }
+
+    private static int[] Load(string file, int width, int height)
     {
         using (var image = new Bitmap(file))
+        using (var small = new Bitmap(width, height, PixelFormat.Format32bppRgb))
         {
-            width = image.Width;
-            height = image.Height;
-            var data = image.LockBits(new Rectangle(0, 0, width, height), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+            using (var g = Graphics.FromImage(small))
+            using (var edges = new ImageAttributes())
+            {
+                g.CompositingMode = CompositingMode.SourceCopy;
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                edges.SetWrapMode(WrapMode.TileFlipXY);
+                g.DrawImage(image, new Rectangle(0, 0, width, height), 0, 0, image.Width, image.Height, GraphicsUnit.Pixel, edges);
+            }
+            var data = small.LockBits(new Rectangle(0, 0, width, height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
             var pixels = new int[width * height];
             Marshal.Copy(data.Scan0, pixels, 0, pixels.Length);
-            image.UnlockBits(data);
+            small.UnlockBits(data);
             for (var i = 0; i < pixels.Length; i++) pixels[i] &= 0xFFFFFF;
             return pixels;
         }
@@ -138,6 +202,7 @@ public static class GifMaker
             }
             palette[i] = ((int)Math.Round(r / total) << 16) | ((int)Math.Round(g / total) << 8) | (int)Math.Round(b / total);
         }
+        for (var i = boxes.Count; i < 255; i++) palette[i] = palette[0];
         return palette;
     }
 
@@ -155,29 +220,28 @@ public static class GifMaker
         return (byte)best;
     }
 
-    private static void WriteHeader(Stream s, int width, int height, int[] palette)
+    private static void WriteHeader(Stream s, int width, int height)
     {
         Bytes(s, System.Text.Encoding.ASCII.GetBytes("GIF89a"));
         Word(s, width);
         Word(s, height);
-        Bytes(s, new byte[] { 0xF7, 0, 0 });
-        foreach (var color in palette)
-            Bytes(s, new[] { (byte)(color >> 16), (byte)(color >> 8), (byte)color });
+        Bytes(s, new byte[] { 0x70, 0, 0 });
         Bytes(s, new byte[] { 0x21, 0xFF, 11 });
         Bytes(s, System.Text.Encoding.ASCII.GetBytes("NETSCAPE2.0"));
         Bytes(s, new byte[] { 3, 1, 0, 0, 0 });
     }
 
     // Only the changed rectangle is stored, with untouched pixels transparent, which keeps a mostly still UI small.
-    private static void WriteFrame(Stream s, byte[] mapped, byte[] previous, int width, int height, int delay)
+    private static void WriteFrame(
+        Stream s, byte[] mapped, int[] displayed, int[] canvas, int[] palette, int width, int height, int delay)
     {
         int left = 0, top = 0, right = width - 1, bottom = height - 1;
-        if (previous != null)
+        if (canvas != null)
         {
             left = width; top = height; right = 0; bottom = 0;
             for (var y = 0; y < height; y++)
                 for (var x = 0; x < width; x++)
-                    if (mapped[y * width + x] != previous[y * width + x])
+                    if (displayed[y * width + x] != canvas[y * width + x])
                     {
                         left = Math.Min(left, x); right = Math.Max(right, x);
                         top = Math.Min(top, y); bottom = Math.Max(bottom, y);
@@ -192,7 +256,7 @@ public static class GifMaker
             for (var x = 0; x < w; x++)
             {
                 var at = (y + top) * width + x + left;
-                pixels[y * w + x] = previous != null && previous[at] == mapped[at] ? (byte)Transparent : mapped[at];
+                pixels[y * w + x] = canvas != null && canvas[at] == displayed[at] ? (byte)Transparent : mapped[at];
             }
 
         Bytes(s, new byte[] { 0x21, 0xF9, 4, 0x05 });
@@ -202,11 +266,12 @@ public static class GifMaker
         Word(s, top);
         Word(s, w);
         Word(s, h);
-        s.WriteByte(0);
+        s.WriteByte(0x87);
+        foreach (var color in palette)
+            Bytes(s, new[] { (byte)(color >> 16), (byte)(color >> 8), (byte)color });
         s.WriteByte(8);
         Compress(s, pixels);
     }
-
     private static void Compress(Stream s, byte[] pixels)
     {
         const int clear = 256, end = 257;
@@ -278,8 +343,8 @@ public static class GifMaker
 
 foreach ($item in @(@('ru', 'demo.gif'), @('en', 'demo-en.gif'))) {
     $output = Join-Path $root "docs\$($item[1])"
-    [GifMaker]::Make((Join-Path $frames $item[0]), $output)
+    [GifMaker]::Make((Join-Path $Frames $item[0]), $output, 960, 540)
     '{0}: {1:N1} MB' -f $item[1], ((Get-Item $output).Length / 1MB)
 }
 
-Remove-Item $frames -Recurse -Force
+if (-not $rendered) { Remove-Item $Frames -Recurse -Force }

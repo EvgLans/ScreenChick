@@ -22,6 +22,22 @@ public class LocalizationTests
         texts.Add((nameof(L.StartedBody), L.StartedBody("F10")));
         texts.Add((nameof(L.StripFull), L.StripFull(26)));
         texts.Add((nameof(L.Milliseconds), L.Milliseconds(400)));
+        texts.Add((nameof(L.SavedShots), L.SavedShots(2)));
+        texts.Add((nameof(L.SavedTo), L.SavedTo("x.png")));
+        texts.Add((nameof(L.SaveFailed), L.SaveFailed("x")));
+        texts.Add((nameof(L.SaveFolderTitle), L.SaveFolderTitle(2)));
+        texts.Add((nameof(L.RestartLosesShots), L.RestartLosesShots(2)));
+        var version = new Version(1, 2, 3);
+        texts.Add((nameof(L.UpdateCurrent), L.UpdateCurrent(version)));
+        texts.Add((nameof(L.UpdateLatest), L.UpdateLatest(version)));
+        texts.Add((nameof(L.UpdateAvailable), L.UpdateAvailable(version, version)));
+        texts.Add((nameof(L.UpdateInstall), L.UpdateInstall(version)));
+        texts.Add((nameof(L.UpdateByHand), L.UpdateByHand(version)));
+        texts.Add((nameof(L.UpdateNotice), L.UpdateNotice(version)));
+        texts.Add((nameof(L.UpdateLosesShots), L.UpdateLosesShots(2)));
+        texts.Add((nameof(L.TempSize), L.TempSize(2, 1.5)));
+        texts.Add((nameof(L.TempDeleted), L.TempDeleted(2)));
+        texts.Add((nameof(L.TempLeft), L.TempLeft(2)));
         return texts;
     }
 

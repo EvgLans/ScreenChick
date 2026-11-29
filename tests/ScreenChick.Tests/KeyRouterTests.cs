@@ -131,4 +131,58 @@ public class KeyRouterTests
         Assert.False(router.Process(Down(VkA)).Swallow);
         Assert.False(router.Process(Up(VkA)).Swallow);
     }
+
+    private static RightClickRouter RightClicks(params PasteDecision[] decisions)
+    {
+        var left = new Queue<PasteDecision>(decisions);
+        return new RightClickRouter((_, _) => left.Dequeue());
+    }
+
+    [Fact]
+    public void A_right_click_that_pastes_is_kept_from_the_window_whole()
+    {
+        var clicks = RightClicks(PasteDecision.Trigger);
+
+        Assert.Equal(new KeyResult(true, KeyAction.RightClickPaste), clicks.Process(true, 5, 5, false));
+        Assert.Equal(new KeyResult(true, KeyAction.None), clicks.Process(false, 5, 5, false));
+    }
+
+    [Fact]
+    public void An_ordinary_right_click_passes_whole()
+    {
+        var clicks = RightClicks(PasteDecision.Pass);
+
+        Assert.Equal(default, clicks.Process(true, 5, 5, false));
+        Assert.Equal(default, clicks.Process(false, 5, 5, false));
+    }
+
+    [Fact]
+    public void A_right_click_during_a_paste_is_kept_without_starting_another()
+    {
+        var clicks = RightClicks(PasteDecision.Swallow, PasteDecision.Pass);
+
+        Assert.Equal(new KeyResult(true, KeyAction.None), clicks.Process(true, 5, 5, false));
+        Assert.True(clicks.Process(false, 5, 5, false).Swallow);
+        Assert.False(clicks.Process(true, 5, 5, false).Swallow);
+        Assert.False(clicks.Process(false, 5, 5, false).Swallow);
+    }
+
+    [Fact]
+    public void A_click_given_back_to_the_window_is_not_caught_again()
+    {
+        var clicks = RightClicks(PasteDecision.Trigger);
+        clicks.Process(true, 5, 5, false);
+        clicks.Process(false, 5, 5, false);
+
+        Assert.Equal(default, clicks.Process(true, 5, 5, isOwnInjected: true));
+        Assert.Equal(default, clicks.Process(false, 5, 5, isOwnInjected: true));
+    }
+
+    [Fact]
+    public void The_decision_is_made_where_the_click_lands()
+    {
+        (int, int)? asked = null;
+        new RightClickRouter((x, y) => { asked = (x, y); return PasteDecision.Pass; }).Process(true, -15, 720, false);
+        Assert.Equal((-15, 720), asked);
+    }
 }

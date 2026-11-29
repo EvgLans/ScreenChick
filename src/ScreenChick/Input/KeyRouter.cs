@@ -27,7 +27,7 @@ public sealed record Hotkey(int Vk, KeyMods Mods)
 
 public enum PasteDecision { Pass, Trigger, Swallow }
 
-public enum KeyAction { None, Capture, Paste, Recorded }
+public enum KeyAction { None, Capture, Paste, RightClickPaste, Recorded }
 
 public readonly record struct KeyInput(int Vk, bool IsDown, KeyMods Mods, bool IsOwnInjected);
 

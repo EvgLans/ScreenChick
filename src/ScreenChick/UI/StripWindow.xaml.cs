@@ -14,7 +14,7 @@ public sealed record StripRow(int Index, string Letter, string Caption, BitmapSo
 
 /// <summary>
 /// The side strip of pending shots. It never takes focus, so the chat keeps the caret
-/// and Ctrl+V or the Paste button land there. It is also invisible to screen capture.
+/// and Ctrl+V or the Paste button land there. The controller hides it while a shot is taken.
 /// </summary>
 public partial class StripWindow : Window
 {
@@ -22,6 +22,8 @@ public partial class StripWindow : Window
 
     public event Action? NewShotRequested;
     public event Action? PasteRequested;
+    public event Action? TerminalPasteRequested;
+    public event Action<bool>? SaveRequested;
     public event Action? ClearRequested;
     public event Action<int>? EditRequested;
     public event Action<int>? RemoveRequested;
@@ -58,6 +60,7 @@ public partial class StripWindow : Window
         var style = NativeMethods.GetWindowLongPtr(hwnd, NativeMethods.GWL_EXSTYLE);
         NativeMethods.SetWindowLongPtr(hwnd, NativeMethods.GWL_EXSTYLE,
             style | NativeMethods.WS_EX_NOACTIVATE | NativeMethods.WS_EX_TOOLWINDOW);
+        // Keeps it out of other programs' recordings too, but Windows 10 refuses this for translucent windows.
         NativeMethods.SetWindowDisplayAffinity(hwnd, NativeMethods.WDA_EXCLUDEFROMCAPTURE);
     }
 
@@ -79,5 +82,18 @@ public partial class StripWindow : Window
     private void OnRowRemove(object sender, RoutedEventArgs e) => RemoveRequested?.Invoke((int)((Button)sender).Tag);
     private void OnNewShot(object sender, RoutedEventArgs e) => NewShotRequested?.Invoke();
     private void OnPaste(object sender, RoutedEventArgs e) => PasteRequested?.Invoke();
+    private void OnTerminalPaste(object sender, RoutedEventArgs e) => TerminalPasteRequested?.Invoke();
     private void OnClear(object sender, RoutedEventArgs e) => ClearRequested?.Invoke();
+
+    private void OnSaveToggle(object sender, RoutedEventArgs e) =>
+        SaveChoices.Visibility = SaveChoices.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+
+    private void OnSaveClean(object sender, RoutedEventArgs e) => Save(withComments: false);
+    private void OnSaveWithComments(object sender, RoutedEventArgs e) => Save(withComments: true);
+
+    private void Save(bool withComments)
+    {
+        SaveChoices.Visibility = Visibility.Collapsed;
+        SaveRequested?.Invoke(withComments);
+    }
 }

@@ -40,6 +40,15 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="ShapeIcon" TargetType="Path">
+            <Setter Property="Width" Value="18" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="StrokeThickness" Value="1.6" />
+            <Setter Property="StrokeLineJoin" Value="Round" />
+            <Setter Property="StrokeStartLineCap" Value="Round" />
+            <Setter Property="StrokeEndLineCap" Value="Round" />
+            <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+        </Style>
     </Window.Resources>
 
     <Grid x:Name="Root" ClipToBounds="True">
@@ -83,14 +92,49 @@
             <StackPanel Orientation="Horizontal">
                 <RadioButton x:Name="MarkTool" GroupName="Tool" IsChecked="True" Style="{StaticResource ToolButton}"
                              Content="{x:Static l:L.ToolMark}" ToolTip="{x:Static l:L.ToolMarkTip}" Checked="OnToolChanged" />
+                <StackPanel x:Name="ShapeTools" Orientation="Horizontal">
+                    <RadioButton x:Name="RectangleShape" GroupName="Shape" IsChecked="True" Style="{StaticResource ToolButton}"
+                                 Padding="6" ToolTip="{x:Static l:L.ShapeRectangleTip}" Click="OnShapeClick">
+                        <Path Style="{StaticResource ShapeIcon}" Data="M1,3 H17 V15 H1 Z" />
+                    </RadioButton>
+                    <RadioButton x:Name="EllipseShape" GroupName="Shape" Style="{StaticResource ToolButton}"
+                                 Padding="6" ToolTip="{x:Static l:L.ShapeEllipseTip}" Click="OnShapeClick">
+                        <Path Style="{StaticResource ShapeIcon}" Data="M1,9 A8,6.5 0 1 1 17,9 A8,6.5 0 1 1 1,9 Z" />
+                    </RadioButton>
+                    <RadioButton x:Name="LassoShape" GroupName="Shape" Style="{StaticResource ToolButton}"
+                                 Padding="6" ToolTip="{x:Static l:L.ShapeLassoTip}" Click="OnShapeClick">
+                        <Path Style="{StaticResource ShapeIcon}"
+                              Data="M2,11 C0,6 4,1.5 8,3.5 C10.5,4.8 11.5,1.5 14,2.5 C18,4 17.5,9 14.5,10.5 C12,11.8 13.5,15.5 10,16 C6.5,16.5 3.5,14.8 2,11 Z" />
+                    </RadioButton>
+                </StackPanel>
+                <Rectangle Width="1" Fill="#55FFFFFF" Margin="6,4" />
                 <RadioButton x:Name="RedactTool" GroupName="Tool" Style="{StaticResource ToolButton}"
                              Content="{x:Static l:L.ToolRedact}" ToolTip="{x:Static l:L.ToolRedactTip}" Checked="OnToolChanged" />
                 <RadioButton x:Name="CropTool" GroupName="Tool" Style="{StaticResource ToolButton}"
                              Content="{x:Static l:L.ToolCrop}" ToolTip="{x:Static l:L.ToolCropTip}" Checked="OnToolChanged" />
+                <ToggleButton x:Name="BlurButton" Style="{StaticResource ToolButton}"
+                              Content="{x:Static l:L.ToolBlur}" ToolTip="{x:Static l:L.ToolBlurTip}" Click="OnBlurClick" />
+                <StackPanel x:Name="BlurPanel" Orientation="Horizontal" Visibility="Collapsed" ToolTip="{x:Static l:L.BlurLevelTip}"
+                            Background="Transparent" PreviewMouseWheel="OnBlurWheel">
+                    <Slider x:Name="BlurSlider" Minimum="1" Maximum="10" Width="90" Margin="4,0,2,0" VerticalAlignment="Center"
+                            TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" Focusable="False"
+                            ValueChanged="OnBlurLevel" />
+                    <TextBlock Text="{Binding Value, ElementName=BlurSlider}" Foreground="#F2F2F2" Width="18"
+                               TextAlignment="Center" VerticalAlignment="Center" />
+                </StackPanel>
                 <Rectangle Width="1" Fill="#55FFFFFF" Margin="6,4" />
                 <Button x:Name="UndoButton" Style="{StaticResource ToolButton}" Content="↶" ToolTip="{x:Static l:L.UndoTip}" Click="OnUndo" />
                 <Button x:Name="RedoButton" Style="{StaticResource ToolButton}" Content="↷" ToolTip="{x:Static l:L.RedoTip}" Click="OnRedo" />
                 <Rectangle Width="1" Fill="#55FFFFFF" Margin="6,4" />
+                <Button x:Name="SaveButton" Style="{StaticResource ToolButton}" Content="{x:Static l:L.StripSave}"
+                        ToolTip="{x:Static l:L.SaveTip}" Click="OnSaveMenu">
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="{x:Static l:L.SaveClean}" InputGestureText="Ctrl+S" Click="OnSaveClean" />
+                            <MenuItem Header="{x:Static l:L.SaveWithComments}" InputGestureText="Ctrl+Shift+S" Click="OnSaveWithComments" />
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
                 <Button Style="{StaticResource ToolButton}" Content="{x:Static l:L.Done}" FontWeight="SemiBold" Click="OnDone" />
                 <Button Style="{StaticResource ToolButton}" Content="{x:Static l:L.CancelEsc}" Click="OnCancel" />
             </StackPanel>
@@ -98,7 +142,7 @@
 
         <Border x:Name="Toast" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center"
                 Margin="0,70,0,0" Background="#E6202124" CornerRadius="8" Padding="12,8" IsHitTestVisible="False">
-            <TextBlock x:Name="ToastText" Foreground="White" />
+            <TextBlock x:Name="ToastText" Foreground="White" TextWrapping="Wrap" MaxWidth="900" />
         </Border>
     </Grid>
 </Window>

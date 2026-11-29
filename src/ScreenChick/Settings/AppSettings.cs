@@ -17,6 +17,21 @@ public sealed class AppSettings
     public KeyMods HotkeyMods { get; set; } = KeyMods.None;
     public int PasteDelayMs { get; set; } = 400;
 
+    /// <summary>Windows asks to confirm on every start; see Elevation for why it isn't silent.</summary>
+    public bool RunAsAdmin { get; set; }
+
+    /// <summary>Off unless the user asks for it: the app doesn't go online on its own.</summary>
+    public bool CheckUpdatesOnStart { get; set; }
+
+    /// <summary>Null until the user picks a folder, so the default keeps following the system's Pictures folder.</summary>
+    public string? SaveFolder { get; set; }
+
+    [JsonIgnore]
+    public string EffectiveSaveFolder => string.IsNullOrWhiteSpace(SaveFolder) ? DefaultSaveFolder : SaveFolder;
+
+    private static string DefaultSaveFolder => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "ScreenChick");
+
     [JsonIgnore]
     public Hotkey Hotkey => new(HotkeyVk, HotkeyMods);
 

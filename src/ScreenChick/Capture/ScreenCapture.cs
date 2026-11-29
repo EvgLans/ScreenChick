@@ -20,6 +20,16 @@ internal static class ScreenCapture
         return new MonitorSnapshot(CaptureRect(bounds), bounds, scale);
     }
 
+    /// <summary>
+    /// A window that has just been hidden stays in the picture until the desktop is drawn again. The first flush
+    /// may end a frame already under way, so it takes two.
+    /// </summary>
+    public static void WaitForRedraw()
+    {
+        NativeMethods.DwmFlush();
+        NativeMethods.DwmFlush();
+    }
+
     private static PixelBounds MonitorBoundsAt(NativeMethods.POINT p)
     {
         var screen = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point(p.X, p.Y));

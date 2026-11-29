@@ -4,7 +4,13 @@
         xmlns:l="clr-namespace:ScreenChick.Localization"
         Title="{x:Static l:L.SettingsTitle}" SizeToContent="WidthAndHeight" ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="13">
-    <StackPanel Margin="16" Width="380">
+    <DockPanel>
+        <StackPanel x:Name="Buttons" DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="16,10,16,16">
+            <Button Content="{x:Static l:L.Save}" IsDefault="True" Padding="16,4" Margin="0,0,8,0" Click="OnSave" />
+            <Button Content="{x:Static l:L.Cancel}" IsCancel="True" Padding="16,4" />
+        </StackPanel>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <StackPanel Margin="16,16,16,0" Width="380">
         <TextBlock Text="{x:Static l:L.LanguageLabel}" FontWeight="SemiBold" />
         <ComboBox x:Name="LanguageBox" Margin="0,6,0,14">
             <ComboBoxItem Content="{x:Static l:L.LanguageAuto}" />
@@ -26,11 +32,38 @@
         <TextBlock Text="{x:Static l:L.DelayHint}" Foreground="#777777"
                    FontSize="12" Margin="0,0,0,14" />
 
-        <CheckBox x:Name="AutostartBox" Content="{x:Static l:L.AutostartLabel}" Margin="0,0,0,16" />
+        <TextBlock Text="{x:Static l:L.SaveFolderLabel}" FontWeight="SemiBold" />
+        <DockPanel Margin="0,6,0,14">
+            <Button DockPanel.Dock="Right" Content="{x:Static l:L.HotkeyChange}" Padding="12,4" Margin="8,0,0,0" Click="OnPickFolder" />
+            <TextBlock x:Name="SaveFolderText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
 
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Content="{x:Static l:L.Save}" IsDefault="True" Padding="16,4" Margin="0,0,8,0" Click="OnSave" />
-            <Button Content="{x:Static l:L.Cancel}" IsCancel="True" Padding="16,4" />
-        </StackPanel>
+        <TextBlock Text="{x:Static l:L.TempLabel}" FontWeight="SemiBold" />
+        <TextBlock Text="{x:Static l:L.TempHint}" Foreground="#777777" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,6" />
+        <TextBlock x:Name="TempFolderText" Foreground="#777777" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,6" />
+        <DockPanel Margin="0,0,0,4">
+            <Button x:Name="TempFolderButton" DockPanel.Dock="Right" Content="{x:Static l:L.TempFolder}" Padding="12,4" Click="OnOpenTemp" />
+            <Button x:Name="TempDeleteButton" Content="{x:Static l:L.TempDelete}" Padding="12,4" HorizontalAlignment="Left" Click="OnDeleteTemp" />
+        </DockPanel>
+        <TextBlock x:Name="TempStatus" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,14" />
+
+        <TextBlock Text="{x:Static l:L.UpdateLabel}" FontWeight="SemiBold" />
+        <TextBlock Text="{x:Static l:L.UpdateHint}" Foreground="#777777" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,6" />
+        <DockPanel Margin="0,0,0,4">
+            <Button x:Name="ReleasePageButton" DockPanel.Dock="Right" Content="{x:Static l:L.UpdatePage}" Padding="12,4"
+                    Visibility="Collapsed" Click="OnReleasePage" />
+            <Button x:Name="UpdateButton" Content="{x:Static l:L.UpdateCheck}" Padding="12,4" HorizontalAlignment="Left" Click="OnUpdate" />
+        </DockPanel>
+        <ProgressBar x:Name="UpdateProgress" Height="6" Maximum="1" Margin="0,2,0,4" Visibility="Collapsed" />
+        <TextBlock x:Name="UpdateStatus" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,6" />
+        <CheckBox x:Name="UpdateOnStartBox" Content="{x:Static l:L.UpdateOnStart}" Margin="0,0,0,14" />
+
+        <TextBlock Text="{x:Static l:L.StartLabel}" FontWeight="SemiBold" />
+        <CheckBox x:Name="AutostartBox" Content="{x:Static l:L.AutostartLabel}" Margin="0,6,0,8" />
+        <CheckBox x:Name="AdminBox" Content="{x:Static l:L.AdminLabel}" />
+        <TextBlock Text="{x:Static l:L.AdminHint}" Foreground="#777777" FontSize="12" TextWrapping="Wrap" Margin="19,4,0,4" />
+
     </StackPanel>
+    </ScrollViewer>
+    </DockPanel>
 </Window>
