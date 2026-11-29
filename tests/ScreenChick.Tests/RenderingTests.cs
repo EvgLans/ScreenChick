@@ -436,6 +436,59 @@ public class RenderingTests
     });
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Cancel_and_esc_close_settings_and_drop_every_change(bool byEsc) => OnSta(() =>
+    {
+        var settings = new Settings.AppSettings { SaveFolder = @"D:\Shots" };
+        var before = System.Text.Json.JsonSerializer.Serialize(settings);
+        var autostart = Settings.Autostart.IsEnabled;
+        var router = new Input.KeyRouter(() => Input.PasteDecision.Pass);
+        var window = OpenOffscreen(new SettingsWindow(settings, router, NoFiles, Offline));
+        bool saved = false, closed = false;
+        window.Saved += () => saved = true;
+        window.Closed += (_, _) => closed = true;
+
+        window.LanguageBox.SelectedIndex = (int)UiLanguage.English;
+        window.OnHotkeyRecorded(new Input.Hotkey(0x53, Input.KeyMods.Ctrl));
+        window.DelaySlider.Value = 900;
+        window.UpdateOnStartBox.IsChecked = true;
+        window.AutostartBox.IsChecked = !autostart;
+        window.AdminBox.IsChecked = true;
+        router.BeginRecording();
+
+        // This is how Windows delivers Esc to a window's Cancel button.
+        if (byEsc) System.Windows.Input.AccessKeyManager.ProcessKey(PresentationSource.FromVisual(window), "\u001b", false);
+        else ((System.Windows.Controls.Button)window.Buttons.Children[1]).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+
+        Assert.True(closed);
+        Assert.False(saved);
+        Assert.Equal(before, System.Text.Json.JsonSerializer.Serialize(settings));
+        Assert.Equal(autostart, Settings.Autostart.IsEnabled);
+        Assert.Equal(default, router.Process(new Input.KeyInput(0x41, true, Input.KeyMods.None, false)));
+
+        var reopened = new SettingsWindow(settings, router, NoFiles, Offline);
+        Assert.Equal((int)UiLanguage.Auto, reopened.LanguageBox.SelectedIndex);
+        Assert.Equal("Print Screen", reopened.HotkeyText.Text);
+        Assert.Equal(400, reopened.DelaySlider.Value);
+        Assert.Equal(@"D:\Shots", reopened.SaveFolderText.Text);
+        Assert.False(reopened.UpdateOnStartBox.IsChecked);
+        Assert.Equal(autostart, reopened.AutostartBox.IsChecked);
+        Assert.False(reopened.AdminBox.IsChecked);
+    });
+
+    /// <summary>Really shown, the way the app shows it, but where nobody sees it.</summary>
+    private static SettingsWindow OpenOffscreen(SettingsWindow window)
+    {
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Left = window.Top = -20000;
+        window.ShowActivated = false;
+        window.ShowInTaskbar = false;
+        window.Show();
+        return window;
+    }
+
+    [Theory]
     [InlineData(2000)]
     [InlineData(400)]   // a small screen, or a large scale
     public void Settings_buttons_stay_on_screen_whatever_its_height(double height) => OnSta(() =>

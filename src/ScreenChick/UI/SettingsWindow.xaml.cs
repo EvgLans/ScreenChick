@@ -190,6 +190,12 @@ public partial class SettingsWindow : Window
         if (Directory.Exists(folder)) Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
     }
 
+    /// <summary>
+    /// IsCancel closes a window by itself only if it was opened as a dialog, and this one wasn't.
+    /// Nothing is written before Save, so closing is all it takes to drop the changes.
+    /// </summary>
+    private void OnCancel(object sender, RoutedEventArgs e) => Close();
+
     private void OnSave(object sender, RoutedEventArgs e)
     {
         _settings.Language = (UiLanguage)LanguageBox.SelectedIndex;
