@@ -4,7 +4,9 @@ using System.Windows;
 using Microsoft.Win32;
 using ScreenChick.Input;
 using ScreenChick.Localization;
+using ScreenChick.Model;
 using ScreenChick.Paste;
+using ScreenChick.Rendering;
 using ScreenChick.Settings;
 using ScreenChick.Updating;
 
@@ -38,7 +40,12 @@ public partial class SettingsWindow : Window
         _hotkey = settings.Hotkey;
         _saveFolder = settings.SaveFolder;
 
+        HeaderDuck.Source = StickerArt.ToImage(StickerKind.DuckLogo);
+        VersionBadge.Text = $"v{Updater.CurrentVersion}";
+
         LanguageBox.SelectedIndex = (int)settings.Language;
+        DockBox.SelectedIndex = (int)settings.ToolbarDock;
+        SoundsBox.IsChecked = settings.SoundsEnabled;
         HotkeyText.Text = _hotkey.Display;
         DelaySlider.Minimum = AppSettings.MinPasteDelayMs;
         DelaySlider.Maximum = AppSettings.MaxPasteDelayMs;
@@ -46,13 +53,18 @@ public partial class SettingsWindow : Window
         ShowSaveFolder(settings.EffectiveSaveFolder);
         TempFolderText.Text = files.Folder;
         ShowTempFiles();
+        ShowCustomAssets();
         UpdateStatus.Text = L.UpdateCurrent(Updater.CurrentVersion);
         UpdateOnStartBox.IsChecked = settings.CheckUpdatesOnStart;
         AutostartBox.IsChecked = Autostart.IsEnabled;
         AdminBox.IsChecked = settings.RunAsAdmin;
 
         // Shots may have been pasted into a console while this window sat open.
-        Activated += (_, _) => ShowTempFiles();
+        Activated += (_, _) =>
+        {
+            ShowTempFiles();
+            ShowCustomAssets();
+        };
         Closed += (_, _) =>
         {
             _router.CancelRecording();
@@ -100,6 +112,51 @@ public partial class SettingsWindow : Window
         TempDeleteButton.IsEnabled = count > 0;
         TempFolderButton.IsEnabled = Directory.Exists(_files.Folder);
         TempStatus.Text = count == 0 ? L.TempNone : L.TempSize(count, bytes / 1024.0 / 1024.0);
+    }
+
+    private void ShowCustomAssets()
+    {
+        var stickers = CustomAssets.ListStickers().Count;
+        var fonts = CustomAssets.ListFonts().Count;
+        CustomAssetsStatus.Text = L.CustomAssetsSummary(stickers, fonts);
+    }
+
+    private void OnAddCustomSticker(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = L.UploadStickerTip,
+            Multiselect = true,
+            Filter = "Images|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp",
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        foreach (var file in dialog.FileNames) CustomAssets.ImportSticker(file);
+        ShowCustomAssets();
+    }
+
+    private void OnAddCustomFont(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = L.UploadFontTip,
+            Multiselect = true,
+            Filter = "Fonts|*.ttf;*.otf",
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        foreach (var file in dialog.FileNames) CustomAssets.ImportFont(file);
+        ShowCustomAssets();
+    }
+
+    private void OnOpenStickersFolder(object sender, RoutedEventArgs e)
+    {
+        Directory.CreateDirectory(CustomAssets.StickersFolder);
+        OpenFolder(CustomAssets.StickersFolder);
+    }
+
+    private void OnOpenFontsFolder(object sender, RoutedEventArgs e)
+    {
+        Directory.CreateDirectory(CustomAssets.FontsFolder);
+        OpenFolder(CustomAssets.FontsFolder);
     }
 
     private void OnOpenTemp(object sender, RoutedEventArgs e) => OpenFolder(_files.Folder);
@@ -190,15 +247,13 @@ public partial class SettingsWindow : Window
         if (Directory.Exists(folder)) Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
     }
 
-    /// <summary>
-    /// IsCancel closes a window by itself only if it was opened as a dialog, and this one wasn't.
-    /// Nothing is written before Save, so closing is all it takes to drop the changes.
-    /// </summary>
     private void OnCancel(object sender, RoutedEventArgs e) => Close();
 
     private void OnSave(object sender, RoutedEventArgs e)
     {
         _settings.Language = (UiLanguage)LanguageBox.SelectedIndex;
+        _settings.ToolbarDock = (ToolbarDock)Math.Clamp(DockBox.SelectedIndex, 0, 3);
+        _settings.SoundsEnabled = SoundsBox.IsChecked == true;
         _settings.HotkeyVk = _hotkey.Vk;
         _settings.HotkeyMods = _hotkey.Mods;
         _settings.PasteDelayMs = (int)DelaySlider.Value;

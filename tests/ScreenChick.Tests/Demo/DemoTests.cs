@@ -74,19 +74,54 @@ public class DemoTests
         Save(scenes.Terminal(line, 1, sent: false, replyLines: 0), folder, $"terminal-prompt{suffix}.png");
 
         var settings = new SettingsWindow(
-            new Settings.AppSettings { SaveFolder = english ? @"D:\Shots" : @"D:\Снимки" }, new Input.KeyRouter(() => Input.PasteDecision.Pass),
+            new Settings.AppSettings { SaveFolder = english ? @"D:\Shots" : @"D:\Снимки", SoundsEnabled = true }, new Input.KeyRouter(() => Input.PasteDecision.Pass),
             new TempShots(@"C:\Users\anna\AppData\Local\ScreenChick\console"), new Updating.Updater(FakeGitHub.Unreachable(), NoFiles.Folder));
         Save(Stage.DrawContent(settings), folder, $"settings{suffix}.png");
+
+        // New feature previews: drawing tools (curved arrow, shape, text, stickers) and multi-shot collages
+        var winterPage = new ParkPage(english, winter: true).Draw();
+        var toolsShot = new Shot(Stage.AsCaptured(winterPage), Stage.Scale);
+        toolsShot.History.Apply(toolsShot.State
+            .AddDrawing(new DrawnArrow(ParkPage.Pixel(new(560, 286)), ParkPage.Pixel(new(824, 368)), ParkPage.Pixel(new(708, 250)), ArrowStyle.Classic, new(0xF4, 0x51, 0x1E), 7))
+            .AddDrawing(new DrawnShape(ParkPage.Pixels(new Rect(820, 152, 396, 174)), GeometricKind.Rectangle, new(0x1E, 0x88, 0xE5), 6, Filled: false))
+            .AddDrawing(new DrawnText(english ? "Highlight this!" : "Сделать акцент!", ParkPage.Pixel(new(340, 206)), TextFont.Sans, 42, new(0xD9, 0x26, 0x26), Bold: true))
+            .AddDrawing(new DrawnSticker(StickerKind.SantaDuck, ParkPage.Pixel(new(720, 160)), 128)));
+        var toolsOverlay = new OverlayWindow(toolsShot, 0, new Capture.PixelBounds(0, 0, 1920, 1080));
+        toolsOverlay.ArrowTool.IsChecked = true;
+        Save(Stage.Draw(toolsOverlay.Root, Stage.Width, Stage.Height), folder, $"tools{suffix}.png");
+
+        // Multi-shot collages (Brand & Holiday backgrounds)
+        var c1 = new ParkPage(english, winter: true).FirstShot(winterPage, blur: 0);
+        var c2 = new ParkPage(english, winter: true).SecondShot(winterPage);
+        var c3 = new Shot(Stage.AsCaptured(winterPage), Stage.Scale);
+        c3.History.Apply(c3.State.ApplyCrop(ParkPage.Pixels(new Rect(48, 446, 480, 200))));
+        var cw = new CollageWindow([c1, c2, c3]);
+        cw.OpenCanvasWithSelected();
+        cw.LayoutHeroLeft.IsChecked = true;
+        cw.BgBrand.IsChecked = true;
+        Save(cw.RenderResult(), folder, $"collage{suffix}.png");
+        cw.BgHoliday.IsChecked = true;
+        Save(cw.RenderResult(), folder, $"collage-holiday{suffix}.png");
     }));
 
-    /// <summary>Set SCREENCHICK_ANIMATION_DIR to write the demo's frames; installer\make-animation.ps1 turns them into GIFs.</summary>
+    /// <summary>Set SCREENCHICK_ANIMATION_DIR to write the README GIF frames; installer\make-animation.ps1 turns them into GIFs.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void Writes_animation_frames_when_asked(bool english) => OnSta(() => InLanguage(english, () =>
     {
         if (Folder("SCREENCHICK_ANIMATION_DIR") is not { } folder) return;
-        new Movie(english, Path.Combine(folder, english ? "en" : "ru")).Shoot();
+        new Movie(english, Path.Combine(folder, english ? "en" : "ru"), MovieMode.Gif).Shoot();
+    }));
+
+    /// <summary>Set SCREENCHICK_VIDEO_DIR to write the extended YouTube video frames + chapters.txt + cues.json.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Writes_video_frames_when_asked(bool english) => OnSta(() => InLanguage(english, () =>
+    {
+        if (Folder("SCREENCHICK_VIDEO_DIR") is not { } folder) return;
+        new Movie(english, Path.Combine(folder, english ? "en" : "ru"), MovieMode.YouTube).Shoot();
     }));
 
     [Theory]

@@ -45,7 +45,7 @@ internal sealed class Scenes(bool english)
         dc.DrawLine(Line, new Point(0, 56), new Point(Width, 56));
         dc.DrawText(Text(T("Чат с ИИ-ассистентом", "AI assistant chat"), 21, Ink, FontWeights.SemiBold), new Point(ChatLeft, 13));
 
-        var question = Text(T("Покажи, что поправить на странице парка.", "Show me what to fix on the park page."), 18, Ink);
+        var question = Text(T("Что поправить на странице парка?", "What should be fixed on the park page?"), 18, Ink);
         Bubble(dc, new Rect(ChatLeft, 72, question.Width + 36, question.Height + 22), White, 1);
         dc.DrawText(question, new Point(ChatLeft + 18, 83));
 
@@ -242,22 +242,63 @@ internal sealed class Scenes(bool english)
     /// <summary>The settings window is taller than the stage at a readable size, so the view slides down it.</summary>
     public BitmapSource Settings(BitmapSource window, double slide) => Draw(dc =>
     {
-        dc.DrawRectangle(Solid(0x2B, 0x3A, 0x42), null, Bounds);
-        const double width = 600, viewHeight = 628;
+        dc.DrawRectangle(Solid(0x16, 0x20, 0x36), null, Bounds);
+        const double width = 620, viewHeight = 628;
         var height = width * window.PixelHeight / window.PixelWidth;
         var view = new Rect((Width - width) / 2, 16, width, viewHeight);
-        dc.DrawRectangle(White, null, Rect.Inflate(view, 8, 4));
-        dc.PushClip(new RectangleGeometry(view));
-        dc.DrawImage(window, new Rect(view.X, view.Y - (height - viewHeight) * slide, width, height));
+        dc.DrawRoundedRectangle(Solid(0x20, 0x22, 0x2A), Stroke(Solid(0xFF, 0xC4, 0x00, 0x55), 2), Rect.Inflate(view, 8, 6), 14, 14);
+        dc.PushClip(new RectangleGeometry(view, 10, 10));
+        var travel = Math.Max(0, height - viewHeight);
+        dc.DrawImage(window, new Rect(view.X, view.Y - travel * slide, width, height));
         dc.Pop();
     });
 
-    public BitmapSource Outro(BitmapSource logoFrame, double amount) => Draw(dc =>
+    /// <summary>A clean festive problem/chapter title card used in the extended YouTube video.</summary>
+    public BitmapSource ChapterCard(string badge, string title, string subtitle, double amount, double snowPhase) => Draw(dc =>
+    {
+        Intro.DrawFestiveBackdrop(dc, snowPhase);
+
+        // Centered frosted winter card
+        var card = new Rect(150, 185, Width - 300, 340);
+        dc.PushOpacity(amount);
+        dc.PushTransform(new TranslateTransform(0, 26 * (1 - amount)));
+
+        dc.DrawRoundedRectangle(Solid(0x14, 0x1B, 0x2D, 0xD8), Stroke(Solid(0xFF, 0xC4, 0x00, 0x70), 2.0), card, 24, 24);
+
+        // Badge pill
+        var badgeText = Text(badge.ToUpperInvariant(), 18, Ink, FontWeights.Bold);
+        var pillW = badgeText.Width + 36;
+        var pill = new Rect((Width - pillW) / 2, card.Y + 40, pillW, 38);
+        dc.DrawRoundedRectangle(Yellow, null, pill, 19, 19);
+        Centered(dc, badgeText, Width / 2.0, pill.Y + 7);
+
+        // Main headline (wraps neatly)
+        var titleText = Text(title, 38, White, FontWeights.Bold);
+        titleText.MaxTextWidth = card.Width - 110;
+        titleText.TextAlignment = TextAlignment.Center;
+        titleText.LineHeight = 48;
+        dc.DrawText(titleText, new Point(card.X + 55, card.Y + 106));
+
+        // Supporting detail line
+        var subText = Text(subtitle, 22, Solid(0xCE, 0xDC, 0xEE));
+        subText.MaxTextWidth = card.Width - 130;
+        subText.TextAlignment = TextAlignment.Center;
+        subText.LineHeight = 32;
+        dc.DrawText(subText, new Point(card.X + 65, card.Y + 106 + titleText.Height + 22));
+
+        dc.Pop();
+        dc.Pop();
+    });
+
+    public BitmapSource Outro(BitmapSource logoFrame, double amount, bool festive = true) => Draw(dc =>
     {
         dc.DrawImage(logoFrame, Bounds);
         dc.PushOpacity(amount);
-        Centered(dc, Text(T("Бесплатно · Открытый код · Windows 10 и 11", "Free · Open source · Windows 10 and 11"), 26, White), Width / 2.0, 520);
-        Centered(dc, Text("github.com/EvgLans/ScreenChick", 28, Yellow, FontWeights.SemiBold), Width / 2.0, 566);
+        var line1 = festive
+            ? T("С Новым годом! · Бесплатно · Открытый код · Windows 10 и 11", "Happy Holidays! · Free · Open source · Windows 10 and 11")
+            : T("Бесплатно · Открытый код · Windows 10 и 11", "Free · Open source · Windows 10 and 11");
+        Centered(dc, Text(line1, 26, White, FontWeights.SemiBold), Width / 2.0, 514);
+        Centered(dc, Text("github.com/EvgLans/ScreenChick", 28, Yellow, FontWeights.SemiBold), Width / 2.0, 562);
         dc.Pop();
     });
 

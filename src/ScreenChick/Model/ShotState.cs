@@ -38,14 +38,17 @@ public sealed record ShotState(
     ImmutableList<Mark> Marks,
     ImmutableList<RedactionStroke> Redactions,
     PixelRect? Crop,
-    int Blur = 0)
+    int Blur = 0,
+    ImmutableList<DrawingItem>? Drawings = null,
+    FullscreenWatermark? Watermark = null)
 {
     /// <summary>Blur runs from 0, meaning off, to this.</summary>
     public const int MaxBlur = 10;
 
+    public ImmutableList<DrawingItem> Drawings { get; init; } = Drawings ?? ImmutableList<DrawingItem>.Empty;
 
     public static readonly ShotState Empty =
-        new(ImmutableList<Mark>.Empty, ImmutableList<RedactionStroke>.Empty, null);
+        new(ImmutableList<Mark>.Empty, ImmutableList<RedactionStroke>.Empty, null, 0, ImmutableList<DrawingItem>.Empty, null);
 
     public int CommentCount => Marks.Count(m => !string.IsNullOrWhiteSpace(m.Comment));
 
@@ -56,10 +59,31 @@ public sealed record ShotState(
     public ShotState WithComment(int index, string comment) =>
         this with { Marks = Marks.SetItem(index, Marks[index] with { Comment = comment }) };
 
+    public ShotState ResizeMark(int index, PixelRect area) =>
+        this with { Marks = Marks.SetItem(index, Marks[index] with { Area = area }) };
+
     public ShotState RemoveMark(int index) => this with { Marks = Marks.RemoveAt(index) };
 
     public ShotState AddRedaction(RedactionStroke stroke) =>
         this with { Redactions = Redactions.Add(stroke) };
+
+    public ShotState RemoveRedactionAt(int index) =>
+        this with { Redactions = Redactions.RemoveAt(index) };
+
+    public ShotState AddDrawing(DrawingItem item) =>
+        this with { Drawings = Drawings.Add(item) };
+
+    public ShotState ReplaceLastDrawing(DrawingItem item) =>
+        Drawings.IsEmpty ? AddDrawing(item) : this with { Drawings = Drawings.SetItem(Drawings.Count - 1, item) };
+
+    public ShotState ReplaceDrawingAt(int index, DrawingItem item) =>
+        this with { Drawings = Drawings.SetItem(index, item) };
+
+    public ShotState RemoveDrawingAt(int index) =>
+        this with { Drawings = Drawings.RemoveAt(index) };
+
+    public ShotState WithWatermark(FullscreenWatermark? watermark) =>
+        this with { Watermark = watermark };
 
     public ShotState WithBlur(int level) => this with { Blur = Math.Clamp(level, 0, MaxBlur) };
 

@@ -3,67 +3,279 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="clr-namespace:ScreenChick.Localization"
         Title="{x:Static l:L.SettingsTitle}" SizeToContent="WidthAndHeight" ResizeMode="NoResize"
-        WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="13">
+        WindowStartupLocation="CenterScreen" Background="#F3F4F8"
+        FontFamily="Segoe UI" FontSize="13">
+
+    <Window.Resources>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="#FFFFFF" />
+            <Setter Property="BorderBrush" Value="#E2E5EC" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="14,12" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="#202124" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#3C4043" />
+        </Style>
+
+        <Style x:Key="HintText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Foreground" Value="#6E737D" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Background" Value="#FFC400" />
+            <Setter Property="Foreground" Value="#202124" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="18,7" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="8"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#FFB300" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#F2A900" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SecondaryButton" TargetType="Button">
+            <Setter Property="Background" Value="#F0F2F7" />
+            <Setter Property="Foreground" Value="#202124" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="BorderBrush" Value="#D8DCE6" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="7" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#E4E8F1" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#D8DEE9" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="AccentPill" TargetType="Border">
+            <Setter Property="Width" Value="4" />
+            <Setter Property="Height" Value="15" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Background" Value="#F4511E" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </Window.Resources>
+
     <DockPanel>
-        <StackPanel x:Name="Buttons" DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="16,10,16,16">
-            <Button Content="{x:Static l:L.Save}" IsDefault="True" Padding="16,4" Margin="0,0,8,0" Click="OnSave" />
-            <Button Content="{x:Static l:L.Cancel}" IsCancel="True" Padding="16,4" Click="OnCancel" />
-        </StackPanel>
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-    <StackPanel Margin="16,16,16,0" Width="380">
-        <TextBlock Text="{x:Static l:L.LanguageLabel}" FontWeight="SemiBold" />
-        <ComboBox x:Name="LanguageBox" Margin="0,6,0,14">
-            <ComboBoxItem Content="{x:Static l:L.LanguageAuto}" />
-            <ComboBoxItem Content="Русский" />
-            <ComboBoxItem Content="English" />
-        </ComboBox>
+        <!-- Branded dark header with vector ScreenChick duckling -->
+        <Border DockPanel.Dock="Top" Background="#202124" BorderBrush="#FFC400" BorderThickness="0,0,0,3" Padding="18,14">
+            <DockPanel>
+                <Grid DockPanel.Dock="Left" Width="46" Height="46" Margin="0,0,12,0">
+                    <!-- Orange screenshot selection corners framing the duckling -->
+                    <Path Stroke="#F4511E" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                          Data="M2,11 V2 H11 M35,2 H44 V11 M2,35 V44 H11 M35,44 H44 V35" />
+                    <Image x:Name="HeaderDuck" Width="34" Height="34" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Grid>
+                <Border DockPanel.Dock="Right" Background="#32343A" BorderBrush="#55FFC400" BorderThickness="1"
+                        CornerRadius="10" Padding="9,3" VerticalAlignment="Center">
+                    <TextBlock x:Name="VersionBadge" Foreground="#FFC400" FontWeight="SemiBold" FontSize="11.5" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Screen" Foreground="#FFFFFF" FontSize="19" FontWeight="Bold" />
+                        <TextBlock Text="Chick" Foreground="#FFC400" FontSize="19" FontWeight="Bold" />
+                    </StackPanel>
+                    <TextBlock Text="{x:Static l:L.SettingsSubtitle}" Foreground="#B8BCC6" FontSize="11.5" Margin="0,1,0,0" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
 
-        <TextBlock Text="{x:Static l:L.HotkeyLabel}" FontWeight="SemiBold" />
-        <DockPanel Margin="0,6,0,14">
-            <Button x:Name="RecordButton" DockPanel.Dock="Right" Content="{x:Static l:L.HotkeyChange}" Padding="12,4" Click="OnRecord" />
-            <TextBlock x:Name="HotkeyText" VerticalAlignment="Center" />
-        </DockPanel>
+        <!-- Bottom action bar (always visible even on small screens) -->
+        <Border DockPanel.Dock="Bottom" Background="#FFFFFF" BorderBrush="#E2E5EC" BorderThickness="0,1,0,0" Padding="16,10">
+            <StackPanel x:Name="Buttons" Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Style="{StaticResource PrimaryButton}" Content="{x:Static l:L.Save}" IsDefault="True" Margin="0,0,8,0" Click="OnSave" />
+                <Button Style="{StaticResource SecondaryButton}" Content="{x:Static l:L.Cancel}" IsCancel="True" Padding="16,7" Click="OnCancel" />
+            </StackPanel>
+        </Border>
 
-        <TextBlock Text="{x:Static l:L.DelayLabel}" FontWeight="SemiBold" />
-        <DockPanel Margin="0,6,0,2">
-            <TextBlock DockPanel.Dock="Right" x:Name="DelayText" Width="60" TextAlignment="Right" />
-            <Slider x:Name="DelaySlider" TickFrequency="50" IsSnapToTickEnabled="True" ValueChanged="OnDelayChanged" />
-        </DockPanel>
-        <TextBlock Text="{x:Static l:L.DelayHint}" Foreground="#777777"
-                   FontSize="12" Margin="0,0,0,14" />
+        <!-- Scrollable cards body -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="14,12,14,4" Width="430">
 
-        <TextBlock Text="{x:Static l:L.SaveFolderLabel}" FontWeight="SemiBold" />
-        <DockPanel Margin="0,6,0,14">
-            <Button DockPanel.Dock="Right" Content="{x:Static l:L.HotkeyChange}" Padding="12,4" Margin="8,0,0,0" Click="OnPickFolder" />
-            <TextBlock x:Name="SaveFolderText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-        </DockPanel>
+                <!-- Card 1: Interface, hotkey, and toolbar dock -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <Border Style="{StaticResource AccentPill}" Background="#FFC400" />
+                            <TextBlock Text="{x:Static l:L.SettingsSectionGeneral}" Style="{StaticResource SectionTitle}" />
+                        </StackPanel>
 
-        <TextBlock Text="{x:Static l:L.TempLabel}" FontWeight="SemiBold" />
-        <TextBlock Text="{x:Static l:L.TempHint}" Foreground="#777777" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,6" />
-        <TextBlock x:Name="TempFolderText" Foreground="#777777" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,6" />
-        <DockPanel Margin="0,0,0,4">
-            <Button x:Name="TempFolderButton" DockPanel.Dock="Right" Content="{x:Static l:L.TempFolder}" Padding="12,4" Click="OnOpenTemp" />
-            <Button x:Name="TempDeleteButton" Content="{x:Static l:L.TempDelete}" Padding="12,4" HorizontalAlignment="Left" Click="OnDeleteTemp" />
-        </DockPanel>
-        <TextBlock x:Name="TempStatus" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,14" />
+                        <TextBlock Text="{x:Static l:L.LanguageLabel}" Style="{StaticResource FieldLabel}" />
+                        <ComboBox x:Name="LanguageBox" Margin="0,5,0,12" Padding="8,5">
+                            <ComboBoxItem Content="{x:Static l:L.LanguageAuto}" />
+                            <ComboBoxItem Content="Русский" />
+                            <ComboBoxItem Content="English" />
+                        </ComboBox>
 
-        <TextBlock Text="{x:Static l:L.UpdateLabel}" FontWeight="SemiBold" />
-        <TextBlock Text="{x:Static l:L.UpdateHint}" Foreground="#777777" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,6" />
-        <DockPanel Margin="0,0,0,4">
-            <Button x:Name="ReleasePageButton" DockPanel.Dock="Right" Content="{x:Static l:L.UpdatePage}" Padding="12,4"
-                    Visibility="Collapsed" Click="OnReleasePage" />
-            <Button x:Name="UpdateButton" Content="{x:Static l:L.UpdateCheck}" Padding="12,4" HorizontalAlignment="Left" Click="OnUpdate" />
-        </DockPanel>
-        <ProgressBar x:Name="UpdateProgress" Height="6" Maximum="1" Margin="0,2,0,4" Visibility="Collapsed" />
-        <TextBlock x:Name="UpdateStatus" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,6" />
-        <CheckBox x:Name="UpdateOnStartBox" Content="{x:Static l:L.UpdateOnStart}" Margin="0,0,0,14" />
+                        <TextBlock Text="{x:Static l:L.HotkeyLabel}" Style="{StaticResource FieldLabel}" />
+                        <DockPanel Margin="0,6,0,12">
+                            <Button x:Name="RecordButton" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}"
+                                    Content="{x:Static l:L.HotkeyChange}" Click="OnRecord" />
+                            <Border Background="#202124" CornerRadius="6" Padding="10,4" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <TextBlock x:Name="HotkeyText" Foreground="#FFC400" FontFamily="Consolas" FontWeight="Bold" FontSize="13" />
+                            </Border>
+                        </DockPanel>
 
-        <TextBlock Text="{x:Static l:L.StartLabel}" FontWeight="SemiBold" />
-        <CheckBox x:Name="AutostartBox" Content="{x:Static l:L.AutostartLabel}" Margin="0,6,0,8" />
-        <CheckBox x:Name="AdminBox" Content="{x:Static l:L.AdminLabel}" />
-        <TextBlock Text="{x:Static l:L.AdminHint}" Foreground="#777777" FontSize="12" TextWrapping="Wrap" Margin="19,4,0,4" />
+                        <TextBlock Text="{x:Static l:L.DockSettingLabel}" Style="{StaticResource FieldLabel}" />
+                        <ComboBox x:Name="DockBox" Margin="0,5,0,10" Padding="8,5">
+                            <ComboBoxItem Content="{x:Static l:L.DockTop}" />
+                            <ComboBoxItem Content="{x:Static l:L.DockBottom}" />
+                            <ComboBoxItem Content="{x:Static l:L.DockLeft}" />
+                            <ComboBoxItem Content="{x:Static l:L.DockRight}" />
+                        </ComboBox>
 
-    </StackPanel>
-    </ScrollViewer>
+                        <CheckBox x:Name="SoundsBox" Content="{x:Static l:L.SoundsLabel}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Card 2: Paste & files -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <Border Style="{StaticResource AccentPill}" Background="#F4511E" />
+                            <TextBlock Text="{x:Static l:L.SettingsSectionCapture}" Style="{StaticResource SectionTitle}" />
+                        </StackPanel>
+
+                        <TextBlock Text="{x:Static l:L.DelayLabel}" Style="{StaticResource FieldLabel}" />
+                        <DockPanel Margin="0,6,0,2">
+                            <Border DockPanel.Dock="Right" Background="#FFF6D6" BorderBrush="#FFE082" BorderThickness="1"
+                                    CornerRadius="6" Padding="7,2" Margin="8,0,0,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="DelayText" MinWidth="46" TextAlignment="Center" FontWeight="SemiBold" Foreground="#7A5200" FontSize="12" />
+                            </Border>
+                            <Slider x:Name="DelaySlider" TickFrequency="50" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                                    ValueChanged="OnDelayChanged" />
+                        </DockPanel>
+                        <TextBlock Text="{x:Static l:L.DelayHint}" Style="{StaticResource HintText}" Margin="0,2,0,12" />
+
+                        <TextBlock Text="{x:Static l:L.SaveFolderLabel}" Style="{StaticResource FieldLabel}" />
+                        <DockPanel Margin="0,5,0,12">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}"
+                                    Content="{x:Static l:L.HotkeyChange}" Margin="8,0,0,0" Click="OnPickFolder" />
+                            <Border Background="#F7F8FB" BorderBrush="#E4E6EC" BorderThickness="1" CornerRadius="6" Padding="8,5">
+                                <TextBlock x:Name="SaveFolderText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="#3C4043" />
+                            </Border>
+                        </DockPanel>
+
+                        <TextBlock Text="{x:Static l:L.TempLabel}" Style="{StaticResource FieldLabel}" />
+                        <TextBlock Text="{x:Static l:L.TempHint}" Style="{StaticResource HintText}" Margin="0,3,0,5" />
+                        <TextBlock x:Name="TempFolderText" Style="{StaticResource HintText}" FontFamily="Consolas" FontSize="11" Margin="0,0,0,7" />
+                        <DockPanel Margin="0,0,0,5">
+                            <Button x:Name="TempFolderButton" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}"
+                                    Content="{x:Static l:L.TempFolder}" Click="OnOpenTemp" />
+                            <Button x:Name="TempDeleteButton" Style="{StaticResource SecondaryButton}"
+                                    Content="{x:Static l:L.TempDelete}" HorizontalAlignment="Left" Click="OnDeleteTemp" />
+                        </DockPanel>
+                        <TextBlock x:Name="TempStatus" Style="{StaticResource HintText}" Foreground="#3C4043" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Card 3: Custom stickers & fonts -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <Border Style="{StaticResource AccentPill}" Background="#8E24AA" />
+                            <TextBlock Text="{x:Static l:L.CustomAssetsLabel}" Style="{StaticResource SectionTitle}" />
+                        </StackPanel>
+                        <TextBlock x:Name="CustomAssetsStatus" Style="{StaticResource HintText}" Foreground="#3C4043" Margin="0,0,0,8" />
+                        <UniformGrid Columns="2">
+                            <Button Style="{StaticResource SecondaryButton}" Content="{x:Static l:L.AddStickerButton}"
+                                    Margin="0,0,6,6" Click="OnAddCustomSticker" />
+                            <Button Style="{StaticResource SecondaryButton}" Content="{x:Static l:L.AddFontButton}"
+                                    Margin="0,0,0,6" Click="OnAddCustomFont" />
+                            <Button Style="{StaticResource SecondaryButton}" Content="{x:Static l:L.OpenStickersFolder}"
+                                    Margin="0,0,6,0" Click="OnOpenStickersFolder" />
+                            <Button Style="{StaticResource SecondaryButton}" Content="{x:Static l:L.OpenFontsFolder}"
+                                    Click="OnOpenFontsFolder" />
+                        </UniformGrid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Card 4: Updates -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <Border Style="{StaticResource AccentPill}" Background="#1E88E5" />
+                            <TextBlock Text="{x:Static l:L.UpdateLabel}" Style="{StaticResource SectionTitle}" />
+                        </StackPanel>
+                        <TextBlock Text="{x:Static l:L.UpdateHint}" Style="{StaticResource HintText}" Margin="0,0,0,8" />
+                        <DockPanel Margin="0,0,0,6">
+                            <Button x:Name="ReleasePageButton" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}"
+                                    Content="{x:Static l:L.UpdatePage}" Visibility="Collapsed" Click="OnReleasePage" />
+                            <Button x:Name="UpdateButton" Style="{StaticResource SecondaryButton}"
+                                    Content="{x:Static l:L.UpdateCheck}" HorizontalAlignment="Left" Click="OnUpdate" />
+                        </DockPanel>
+                        <ProgressBar x:Name="UpdateProgress" Height="7" Maximum="1" Margin="0,2,0,5"
+                                     Foreground="#F4511E" Background="#E4E6EC" BorderThickness="0" Visibility="Collapsed" />
+                        <TextBlock x:Name="UpdateStatus" Style="{StaticResource HintText}" Foreground="#3C4043" Margin="0,0,0,8" />
+                        <CheckBox x:Name="UpdateOnStartBox" Content="{x:Static l:L.UpdateOnStart}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Card 5: Windows startup -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <Border Style="{StaticResource AccentPill}" Background="#43A047" />
+                            <TextBlock Text="{x:Static l:L.StartLabel}" Style="{StaticResource SectionTitle}" />
+                        </StackPanel>
+                        <CheckBox x:Name="AutostartBox" Content="{x:Static l:L.AutostartLabel}" Margin="0,0,0,8" />
+                        <CheckBox x:Name="AdminBox" Content="{x:Static l:L.AdminLabel}" />
+                        <TextBlock Text="{x:Static l:L.AdminHint}" Style="{StaticResource HintText}" Margin="20,4,0,0" />
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
     </DockPanel>
 </Window>

@@ -1,0 +1,200 @@
+<Window x:Class="ScreenChick.UI.CollageWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:ScreenChick.Localization"
+        xmlns:ui="clr-namespace:ScreenChick.UI"
+        Title="{x:Static l:L.CollageTitle}"
+        Width="1120" Height="740" MinWidth="760" MinHeight="520"
+        WindowStartupLocation="CenterScreen" Background="#1A1B1F"
+        FontFamily="Segoe UI" FontSize="12.5"
+        PreviewKeyDown="OnPreviewKeyDown">
+
+    <Window.Resources>
+        <Style x:Key="ToolBtn" TargetType="ButtonBase">
+            <Setter Property="Foreground" Value="#F2F2F2" />
+            <Setter Property="Background" Value="#2D2F36" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="Margin" Value="2,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ButtonBase">
+                        <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#3D4049" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4" />
+                            </Trigger>
+                            <Trigger Property="ToggleButton.IsChecked" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#FFC400" />
+                                <Setter Property="Foreground" Value="#202124" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PrimaryBtn" TargetType="Button" BasedOn="{StaticResource ToolBtn}">
+            <Setter Property="Background" Value="#FFC400" />
+            <Setter Property="Foreground" Value="#202124" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="16,7" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="7"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#FFB300" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <!-- STEP 1: Pick screenshots from the strip -->
+        <Grid x:Name="PickerStage" Visibility="Visible">
+            <Border MaxWidth="820" MaxHeight="620" Background="#23252B" BorderBrush="#3A3D47" BorderThickness="1"
+                    CornerRadius="14" Padding="20" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+                        <TextBlock Text="{x:Static l:L.CollagePickTitle}" Foreground="#FFFFFF" FontSize="18" FontWeight="Bold" />
+                        <TextBlock Text="{x:Static l:L.CollagePickHint}" Foreground="#B4B8C4" FontSize="12.5" Margin="0,4,0,0" />
+                    </StackPanel>
+
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+                        <TextBlock x:Name="PickCountText" Foreground="#FFC400" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button x:Name="OpenCanvasButton" Style="{StaticResource PrimaryBtn}"
+                                    Content="{x:Static l:L.CollageNext}" Margin="0,0,8,0" Click="OnProceedToCanvas" />
+                            <Button Style="{StaticResource ToolBtn}" Content="{x:Static l:L.Cancel}" Click="OnCancel" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <WrapPanel x:Name="ShotPickerList" Orientation="Horizontal" />
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- STEP 2: Interactive collage canvas -->
+        <DockPanel x:Name="CanvasStage" Visibility="Collapsed">
+            <!-- Top toolbar (2 clean rows) -->
+            <Border DockPanel.Dock="Top" Background="#23252B" BorderBrush="#343740" BorderThickness="0,0,0,1" Padding="12,8">
+                <StackPanel>
+                    <!-- Row 1: navigation, layouts, fit, finish -->
+                    <DockPanel Margin="0,0,0,6">
+                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource ToolBtn}" Content="{x:Static l:L.CollageBack}" Click="OnBackToPicker" />
+                            <Rectangle Width="1" Fill="#44FFFFFF" Margin="8,4" />
+                            <TextBlock Text="{x:Static l:L.CollageLayoutLabel}" Foreground="#A6ABB8" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <RadioButton x:Name="LayoutRow" GroupName="CLayout" IsChecked="True" Style="{StaticResource ToolBtn}"
+                                         Content="{x:Static l:L.CollageLayoutRow}" Checked="OnLayoutChanged" />
+                            <RadioButton x:Name="LayoutColumn" GroupName="CLayout" Style="{StaticResource ToolBtn}"
+                                         Content="{x:Static l:L.CollageLayoutColumn}" Checked="OnLayoutChanged" />
+                            <RadioButton x:Name="LayoutGrid" GroupName="CLayout" Style="{StaticResource ToolBtn}"
+                                         Content="{x:Static l:L.CollageLayoutGrid}" Checked="OnLayoutChanged" />
+                            <RadioButton x:Name="LayoutHeroLeft" GroupName="CLayout" Style="{StaticResource ToolBtn}"
+                                         Content="{x:Static l:L.CollageLayoutHeroLeft}" Checked="OnLayoutChanged" />
+                            <RadioButton x:Name="LayoutHeroTop" GroupName="CLayout" Style="{StaticResource ToolBtn}"
+                                         Content="{x:Static l:L.CollageLayoutHeroTop}" Checked="OnLayoutChanged" />
+                            <RadioButton x:Name="LayoutCascade" GroupName="CLayout" Style="{StaticResource ToolBtn}"
+                                         Content="{x:Static l:L.CollageLayoutCascade}" Checked="OnLayoutChanged" />
+                        </StackPanel>
+
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button Style="{StaticResource ToolBtn}" Content="{x:Static l:L.CollageFitCanvas}" Margin="0,0,6,0" Click="OnFitCanvas" />
+                            <Button x:Name="FinishButton" Style="{StaticResource PrimaryBtn}" Content="{x:Static l:L.CollageFinish}"
+                                    Margin="0,0,6,0" Click="OnFinishCollage" />
+                            <Button Style="{StaticResource ToolBtn}" Content="{x:Static l:L.Cancel}" Click="OnCancel" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <!-- Row 2: background style, color, gap, corner radius, shadow -->
+                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="{x:Static l:L.CollageBgLabel}" Foreground="#A6ABB8" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <RadioButton x:Name="BgSolid" GroupName="CBg" IsChecked="True" Style="{StaticResource ToolBtn}"
+                                     Content="{x:Static l:L.CollageBgSolid}" Checked="OnBackgroundChanged" />
+                        <RadioButton x:Name="BgTransparent" GroupName="CBg" Style="{StaticResource ToolBtn}"
+                                     Content="{x:Static l:L.CollageBgTransparent}" ToolTip="{x:Static l:L.CollageBgTransparentTip}" Checked="OnBackgroundChanged" />
+                        <RadioButton x:Name="BgBrand" GroupName="CBg" Style="{StaticResource ToolBtn}"
+                                     Content="{x:Static l:L.CollageBgBrand}" Checked="OnBackgroundChanged" />
+                        <RadioButton x:Name="BgHoliday" GroupName="CBg" Style="{StaticResource ToolBtn}"
+                                     Content="{x:Static l:L.CollageBgHoliday}" Checked="OnBackgroundChanged" />
+
+                        <StackPanel x:Name="SolidColorPanel" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+                            <StackPanel x:Name="BgColorPalette" Orientation="Horizontal" VerticalAlignment="Center" />
+                            <Button x:Name="BgCustomColorButton" Style="{StaticResource ToolBtn}" Padding="6,4" Margin="4,0,0,0"
+                                    ToolTip="{x:Static l:L.CustomColorTip}" Click="OnToggleBgColorPicker">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border x:Name="BgCustomColorDot" Width="14" Height="14" CornerRadius="7"
+                                            BorderBrush="#CCFFFFFF" BorderThickness="1.2" Margin="0,0,4,0" />
+                                    <TextBlock Text="HEX" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+
+                        <Rectangle Width="1" Fill="#44FFFFFF" Margin="10,4" />
+
+                        <TextBlock Text="{x:Static l:L.CollageGapLabel}" Foreground="#A6ABB8" VerticalAlignment="Center" Margin="0,0,4,0" />
+                        <Slider x:Name="GapSlider" Minimum="0" Maximum="48" Value="18" Width="76" TickFrequency="2"
+                                IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" VerticalAlignment="Center" Focusable="False"
+                                ValueChanged="OnGapChanged" />
+                        <TextBlock Text="{Binding Value, ElementName=GapSlider}" Foreground="#F2F2F2" Width="22"
+                                   TextAlignment="Center" VerticalAlignment="Center" />
+
+                        <TextBlock Text="{x:Static l:L.CollageRadiusLabel}" Foreground="#A6ABB8" VerticalAlignment="Center" Margin="8,0,4,0" />
+                        <Slider x:Name="RadiusSlider" Minimum="0" Maximum="28" Value="10" Width="72" TickFrequency="2"
+                                IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" VerticalAlignment="Center" Focusable="False"
+                                ValueChanged="OnStyleChanged" />
+                        <TextBlock Text="{Binding Value, ElementName=RadiusSlider}" Foreground="#F2F2F2" Width="22"
+                                   TextAlignment="Center" VerticalAlignment="Center" />
+
+                        <ToggleButton x:Name="ShadowToggle" IsChecked="True" Style="{StaticResource ToolBtn}"
+                                      Content="{x:Static l:L.CollageShadowLabel}" Margin="8,0,0,0" Click="OnStyleChanged" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Bottom hint bar -->
+            <Border DockPanel.Dock="Bottom" Background="#202124" BorderBrush="#343740" BorderThickness="0,1,0,0" Padding="14,6">
+                <DockPanel>
+                    <TextBlock x:Name="CanvasSizeText" DockPanel.Dock="Right" Foreground="#FFC400" FontFamily="Consolas" FontSize="12" />
+                    <TextBlock Text="{x:Static l:L.CollageCanvasHint}" Foreground="#A6ABB8" FontSize="12" />
+                </DockPanel>
+            </Border>
+
+            <!-- Interactive preview viewport + floating HEX/RGB picker -->
+            <Grid Margin="18" Background="Transparent">
+                <Viewbox Stretch="Uniform">
+                    <Border BorderBrush="#55FFFFFF" BorderThickness="1">
+                        <ui:CollageSurface x:Name="CanvasSurface" Cursor="Arrow"
+                                           MouseLeftButtonDown="OnCanvasDown"
+                                           MouseMove="OnCanvasMove"
+                                           MouseLeftButtonUp="OnCanvasUp"
+                                           MouseWheel="OnCanvasWheel" />
+                    </Border>
+                </Viewbox>
+                <ui:ColorPickerControl x:Name="BgColorPicker" Visibility="Collapsed" ShowEyedropper="False"
+                                       HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-10,0,0" />
+            </Grid>
+        </DockPanel>
+    </Grid>
+</Window>

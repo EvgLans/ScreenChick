@@ -45,12 +45,15 @@ public static class ShotRenderer
     private static readonly Brush LetterForeground = Frozen(Color.FromRgb(0xFF, 0xC4, 0x00));
 
     public static void DrawAnnotations(
-        DrawingContext dc, Shot shot, ShotState state, int shotIndex, bool forEditor, int hiddenCommentIndex = -1)
+        DrawingContext dc, Shot shot, ShotState state, int shotIndex, bool forEditor,
+        int hiddenCommentIndex = -1, int hiddenDrawingIndex = -1)
     {
         var s = shot.UiScale;
         var visible = state.Crop ?? shot.FullBounds;
 
         foreach (var stroke in state.Redactions) DrawRedaction(dc, stroke);
+        DrawDrawings(dc, state.Drawings, visible, hiddenDrawingIndex);
+        if (state.Watermark is { } wm) DrawingRenderer.DrawFullscreenWatermark(dc, wm, visible);
 
         var outline = OutlinePen(s);
         var badgeEdge = new Pen(Accent, 1 * s);
@@ -104,31 +107,42 @@ public static class ShotRenderer
             : Geometry.Combine(shape, new RectangleGeometry(ToRect(visible)), GeometryCombineMode.Intersect, null);
     }
 
-    /// <summary>The screenshot itself, with everything outside the marks blurred when the shot asks for that.</summary>
+    /// <summary>The screenshot itself, with outside-mark blur and/or watermark blur stripes when enabled.</summary>
     public static void DrawPicture(DrawingContext dc, Shot shot, ShotState state)
     {
         dc.DrawImage(shot.Image, new Rect(0, 0, shot.Image.PixelWidth, shot.Image.PixelHeight));
-        if (state.Blur == 0 || state.Marks.IsEmpty) return;
-
         var visible = state.Crop ?? shot.FullBounds;
-        Geometry outside = new RectangleGeometry(ToRect(visible));
-        foreach (var mark in state.Marks)
-            outside = Geometry.Combine(outside, ShapeGeometry(mark, visible, shot.UiScale), GeometryCombineMode.Exclude, null);
 
-        dc.PushClip(outside);
-        dc.DrawImage(Blurred(shot, state), ToRect(visible));
-        dc.Pop();
+        if (state.Blur > 0 && !state.Marks.IsEmpty)
+        {
+            Geometry outside = new RectangleGeometry(ToRect(visible));
+            foreach (var mark in state.Marks)
+                outside = Geometry.Combine(outside, ShapeGeometry(mark, visible, shot.UiScale), GeometryCombineMode.Exclude, null);
+
+            dc.PushClip(outside);
+            dc.DrawImage(Blurred(shot, state, state.Blur * BlurSigmaPerLevel * shot.UiScale, BlurCache), ToRect(visible));
+            dc.Pop();
+        }
+
+        if (state.Watermark is { BlurStripes: true } wm && !string.IsNullOrWhiteSpace(wm.Text))
+        {
+            var stripes = DrawingRenderer.WatermarkBlurStripes(visible, wm);
+            dc.PushClip(stripes);
+            dc.DrawImage(Blurred(shot, state, 4.5 * shot.UiScale, WatermarkBlurCache), ToRect(visible));
+            dc.Pop();
+        }
     }
 
     /// <summary>
     /// Blurring spreads pixels, so it starts from what the user left to see: cropped and already redacted.
     /// Otherwise traces of a redacted spot would show in the blur around it.
     /// </summary>
-    private static BitmapSource Blurred(Shot shot, ShotState state)
+    private static BitmapSource Blurred(
+        Shot shot, ShotState state, double sigma, ConditionalWeakTable<Shot, BlurredPicture> table)
     {
-        var cache = BlurCache.GetOrCreateValue(shot);
+        var cache = table.GetOrCreateValue(shot);
         if (cache.Picture is { } ready && ReferenceEquals(cache.Redactions, state.Redactions)
-            && cache.Crop == state.Crop && cache.Level == state.Blur)
+            && cache.Crop == state.Crop && Math.Abs(cache.Sigma - sigma) < 0.01)
         {
             return ready;
         }
@@ -142,8 +156,8 @@ public static class ShotRenderer
             dc.Pop();
         });
 
-        (cache.Redactions, cache.Crop, cache.Level) = (state.Redactions, state.Crop, state.Blur);
-        return cache.Picture = GaussianBlur.Apply(source, state.Blur * BlurSigmaPerLevel * shot.UiScale);
+        (cache.Redactions, cache.Crop, cache.Sigma) = (state.Redactions, state.Crop, sigma);
+        return cache.Picture = GaussianBlur.Apply(source, sigma);
     }
 
     /// <summary>Marks come and go while the blurred picture stays the same, and redrawing happens on every mouse move.</summary>
@@ -152,10 +166,11 @@ public static class ShotRenderer
         public BitmapSource? Picture;
         public object? Redactions;
         public PixelRect? Crop;
-        public int Level;
+        public double Sigma;
     }
 
     private static readonly ConditionalWeakTable<Shot, BlurredPicture> BlurCache = [];
+    private static readonly ConditionalWeakTable<Shot, BlurredPicture> WatermarkBlurCache = [];
 
     private static Geometry LassoGeometry(Mark mark)
     {
@@ -174,11 +189,26 @@ public static class ShotRenderer
     public static BitmapSource RenderFinal(Shot shot, int shotIndex) =>
         Flatten(shot, dc => DrawAnnotations(dc, shot, shot.State, shotIndex, forEditor: false));
 
-    /// <summary>The screenshot without marks. Redactions and blur stay: what the user hid must not come back in a saved file.</summary>
+    /// <summary>The screenshot without marks. Redactions, blur, drawings and watermark stay.</summary>
     public static BitmapSource RenderClean(Shot shot) => Flatten(shot, dc =>
     {
         foreach (var stroke in shot.State.Redactions) DrawRedaction(dc, stroke);
+        DrawDrawings(dc, shot.State.Drawings, shot.VisibleBounds);
+        if (shot.State.Watermark is { } wm) DrawingRenderer.DrawFullscreenWatermark(dc, wm, shot.VisibleBounds);
     });
+
+    private static void DrawDrawings(
+        DrawingContext dc, IReadOnlyList<DrawingItem> drawings, PixelRect visible, int hiddenIndex = -1)
+    {
+        if (drawings.Count == 0) return;
+
+        dc.PushClip(new RectangleGeometry(ToRect(visible)));
+        for (var i = 0; i < drawings.Count; i++)
+        {
+            if (i != hiddenIndex) DrawingRenderer.Draw(dc, drawings[i], visible);
+        }
+        dc.Pop();
+    }
 
     /// <summary>Marks with their comments in full: beside the marks where there is room, the rest below the picture.</summary>
     public static BitmapSource RenderWithComments(Shot shot, int shotIndex)

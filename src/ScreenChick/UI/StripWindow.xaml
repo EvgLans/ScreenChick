@@ -74,6 +74,9 @@
             </ScrollViewer>
 
             <Button Style="{StaticResource PlainButton}" Content="{x:Static l:L.StripNewShot}" Margin="0,2,0,4" Click="OnNewShot" />
+            <Button x:Name="CollageButton" Style="{StaticResource PlainButton}" Background="#2D3240" Foreground="#FFC400"
+                    Content="{x:Static l:L.StripCollage}" ToolTip="{x:Static l:L.StripCollageTip}"
+                    Margin="0,0,0,4" Visibility="Collapsed" Click="OnCollage" />
             <Button x:Name="PasteButton" Style="{StaticResource PlainButton}" Background="#FFC400" Foreground="#202124"
                     FontWeight="SemiBold" Content="{x:Static l:L.StripPasteArmed}" Click="OnPaste" />
             <UniformGrid Columns="2" Margin="-2,4,-2,0">

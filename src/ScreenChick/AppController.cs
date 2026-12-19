@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using ScreenChick.Capture;
 using ScreenChick.Input;
@@ -39,7 +40,9 @@ internal sealed class AppController : IDisposable
     private Action? _onBalloonClick;
     private MarkShape _markShape;
     private int _blurLevel = OverlayWindow.DefaultBlurLevel;
+    private DrawingOptions _drawingOptions = DrawingOptions.Default;
     private bool _saveDialogOpen;
+    private bool _collageOpen;
     private bool _runAsAdmin;
 
     // Read from the hook thread.
@@ -57,6 +60,7 @@ internal sealed class AppController : IDisposable
 
         // Before any window is created, because they read their text once.
         L.Use(settings.Language);
+        UiSounds.Enabled = settings.SoundsEnabled;
 
         _tray = CreateTray();
 
@@ -81,6 +85,7 @@ internal sealed class AppController : IDisposable
     {
         var strip = new StripWindow();
         strip.NewShotRequested += StartNewShot;
+        strip.CollageRequested += StartCollage;
         strip.PasteRequested += () => OnPasteButton(toTerminal: false);
         strip.TerminalPasteRequested += () => OnPasteButton(toTerminal: true);
         strip.SaveRequested += withComments => _ = SaveStripAsync(withComments);
@@ -164,7 +169,54 @@ internal sealed class AppController : IDisposable
         await RunPasteAsync(toTerminal: false);
     }
 
-    private bool IsBusy => _overlay != null || _saveDialogOpen || Volatile.Read(ref _pasting) != 0;
+    private bool IsBusy => _overlay != null || _saveDialogOpen || _collageOpen || Volatile.Read(ref _pasting) != 0;
+
+    private void StartCollage()
+    {
+        if (IsBusy || _queue.Count < 2) return;
+        if (_queue.IsFull)
+        {
+            Notify(L.StripFull(ShotQueue.MaxShots));
+            return;
+        }
+
+        var previous = NativeMethods.GetForegroundWindow();
+        _strip.Hide();
+        _clipboardWatch.Stop();
+        _collageOpen = true;
+        _overlayOpen = true;
+
+        BitmapSource? resultImage = null;
+        var hasTransparency = false;
+        var uiScale = _queue.Shots[0].UiScale;
+        try
+        {
+            var dialog = new CollageWindow(_queue.Shots.ToList());
+            if (dialog.ShowDialog() == true && dialog.ResultImage is { } img)
+            {
+                resultImage = img;
+                hasTransparency = dialog.ResultHasTransparency;
+            }
+        }
+        finally
+        {
+            _collageOpen = false;
+            _overlayOpen = false;
+        }
+
+        if (resultImage != null)
+        {
+            var shot = new Shot(resultImage, uiScale, hasTransparency);
+            OpenOverlay(shot, _queue.Count, CurrentMonitorBounds(), previous, keep =>
+            {
+                if (keep) _queue.Add(shot);
+            });
+            return;
+        }
+
+        RestoreForeground(previous);
+        RefreshStripVisibility();
+    }
 
     private void StartNewShot()
     {
@@ -215,11 +267,17 @@ internal sealed class AppController : IDisposable
         _clipboardWatch.Stop();
         _overlayOpen = true;
 
-        _overlay = new OverlayWindow(shot, index, bounds, _markShape, _blurLevel);
+        _overlay = new OverlayWindow(shot, index, bounds, _markShape, _blurLevel, _drawingOptions, _settings.ToolbarDock);
         _overlay.Finished += keep =>
         {
             _markShape = _overlay.Shape;
             _blurLevel = _overlay.BlurLevel;
+            _drawingOptions = _overlay.DrawingOptions;
+            if (_settings.ToolbarDock != _overlay.ToolbarDock)
+            {
+                _settings.ToolbarDock = _overlay.ToolbarDock;
+                _settings.Save();
+            }
             _overlay = null;
             _overlayOpen = false;
             onFinished(keep);
@@ -483,6 +541,7 @@ internal sealed class AppController : IDisposable
     private void OnSettingsSaved()
     {
         _router.Hotkey = _settings.Hotkey;
+        UiSounds.Enabled = _settings.SoundsEnabled;
 
         // Turned on just now, so it should take effect now. The settings window closes first.
         var elevate = _settings.RunAsAdmin && !_runAsAdmin && !Elevation.IsElevated;

@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Microsoft.Win32;
 using ScreenChick.Input;
 using ScreenChick.Localization;
+using ScreenChick.Model;
 
 namespace ScreenChick.Settings;
 
@@ -25,6 +26,12 @@ public sealed class AppSettings
 
     /// <summary>Null until the user picks a folder, so the default keeps following the system's Pictures folder.</summary>
     public string? SaveFolder { get; set; }
+
+    /// <summary>Where the overlay editor toolbar sits: Top, Bottom, Left, or Right.</summary>
+    public ToolbarDock ToolbarDock { get; set; } = ToolbarDock.Top;
+
+    /// <summary>Soft, subtle tactile audio feedback on editor stamps and actions.</summary>
+    public bool SoundsEnabled { get; set; } = true;
 
     [JsonIgnore]
     public string EffectiveSaveFolder => string.IsNullOrWhiteSpace(SaveFolder) ? DefaultSaveFolder : SaveFolder;

@@ -21,6 +21,7 @@ public partial class StripWindow : Window
     private bool _positioned;
 
     public event Action? NewShotRequested;
+    public event Action? CollageRequested;
     public event Action? PasteRequested;
     public event Action? TerminalPasteRequested;
     public event Action<bool>? SaveRequested;
@@ -46,6 +47,7 @@ public partial class StripWindow : Window
             ShotRenderer.RenderThumbnail(shot, i, 104, 68))).ToList();
 
         CountText.Text = shots.Count.ToString();
+        CollageButton.Visibility = shots.Count >= 2 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     public void SetStatus(string text, bool armed)
@@ -81,6 +83,7 @@ public partial class StripWindow : Window
     private void OnRowClick(object sender, RoutedEventArgs e) => EditRequested?.Invoke((int)((Button)sender).Tag);
     private void OnRowRemove(object sender, RoutedEventArgs e) => RemoveRequested?.Invoke((int)((Button)sender).Tag);
     private void OnNewShot(object sender, RoutedEventArgs e) => NewShotRequested?.Invoke();
+    private void OnCollage(object sender, RoutedEventArgs e) => CollageRequested?.Invoke();
     private void OnPaste(object sender, RoutedEventArgs e) => PasteRequested?.Invoke();
     private void OnTerminalPaste(object sender, RoutedEventArgs e) => TerminalPasteRequested?.Invoke();
     private void OnClear(object sender, RoutedEventArgs e) => ClearRequested?.Invoke();

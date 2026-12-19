@@ -6,15 +6,15 @@
         Title="ScreenChick"
         WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
         WindowStartupLocation="Manual" Background="#111111"
-        FontFamily="Segoe UI" FontSize="13"
+        FontFamily="Segoe UI" FontSize="12.5"
         PreviewKeyDown="OnPreviewKeyDown">
 
     <Window.Resources>
         <Style x:Key="ToolButton" TargetType="ButtonBase">
             <Setter Property="Foreground" Value="#F2F2F2" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Padding" Value="10,6" />
-            <Setter Property="Margin" Value="2,0" />
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="Margin" Value="1.5,1" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Template">
@@ -40,6 +40,27 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="DangerToolButton" TargetType="RadioButton" BasedOn="{StaticResource ToolButton}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#4A2A2A" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#E53935" />
+                                <Setter Property="Foreground" Value="#FFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="ShapeIcon" TargetType="Path">
             <Setter Property="Width" Value="18" />
             <Setter Property="Height" Value="18" />
@@ -49,12 +70,49 @@
             <Setter Property="StrokeEndLineCap" Value="Round" />
             <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
         </Style>
+        <Style x:Key="StickerTile" TargetType="RadioButton">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="Margin" Value="1.5" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="7"
+                                BorderThickness="1.5" BorderBrush="Transparent"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#3A3B3F" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#4A4B50" />
+                                <Setter TargetName="Bg" Property="BorderBrush" Value="#FFC400" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="DarkInput" TargetType="TextBox">
+            <Setter Property="Background" Value="#2D2E33" />
+            <Setter Property="Foreground" Value="#F2F2F2" />
+            <Setter Property="CaretBrush" Value="#FFC400" />
+            <Setter Property="BorderBrush" Value="#55FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
     </Window.Resources>
 
     <Grid x:Name="Root" ClipToBounds="True">
         <Viewbox Stretch="Uniform">
             <ui:ShotSurface x:Name="Surface" Cursor="Cross"
                             MouseLeftButtonDown="OnSurfaceDown"
+                            MouseRightButtonDown="OnSurfaceRightDown"
                             MouseMove="OnSurfaceMove"
                             MouseLeftButtonUp="OnSurfaceUp"
                             MouseLeave="OnSurfaceLeave"
@@ -65,6 +123,7 @@
         <Border BorderBrush="#FFC400" BorderThickness="2" IsHitTestVisible="False" />
 
         <Canvas x:Name="EditorLayer">
+            <!-- Mark comment editor -->
             <Border x:Name="Editor" Visibility="Collapsed" Width="320" Background="#FFFFFF"
                     CornerRadius="8" Padding="8" BorderBrush="#F4511E" BorderThickness="1.5" Cursor="Arrow">
                 <Border.Effect>
@@ -85,63 +144,375 @@
                                Foreground="#999999" FontSize="11" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
+
+            <!-- Inline freeform text editor on top of screenshot -->
+            <Border x:Name="TextEditor" Visibility="Collapsed" Background="#33000000"
+                    CornerRadius="6" Padding="6,4" BorderBrush="#FFC400" BorderThickness="1.5" Cursor="Arrow">
+                <StackPanel>
+                    <TextBox x:Name="TextOverlayBox" AcceptsReturn="True" MinWidth="120" MaxWidth="720"
+                             Background="Transparent" BorderThickness="0" CaretBrush="#FFC400"
+                             PreviewKeyDown="OnTextOverlayKeyDown" />
+                    <TextBlock Text="{x:Static l:L.TextHint}" Foreground="#E0FFFFFF" FontSize="10.5"
+                               Background="#CC202124" Padding="5,2" Margin="0,4,0,0" HorizontalAlignment="Left" />
+                </StackPanel>
+            </Border>
         </Canvas>
 
-        <Border x:Name="Toolbar" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,14,0,0"
-                Background="#E6202124" CornerRadius="10" Padding="6" Cursor="Arrow">
-            <StackPanel Orientation="Horizontal">
-                <RadioButton x:Name="MarkTool" GroupName="Tool" IsChecked="True" Style="{StaticResource ToolButton}"
-                             Content="{x:Static l:L.ToolMark}" ToolTip="{x:Static l:L.ToolMarkTip}" Checked="OnToolChanged" />
-                <StackPanel x:Name="ShapeTools" Orientation="Horizontal">
-                    <RadioButton x:Name="RectangleShape" GroupName="Shape" IsChecked="True" Style="{StaticResource ToolButton}"
-                                 Padding="6" ToolTip="{x:Static l:L.ShapeRectangleTip}" Click="OnShapeClick">
-                        <Path Style="{StaticResource ShapeIcon}" Data="M1,3 H17 V15 H1 Z" />
-                    </RadioButton>
-                    <RadioButton x:Name="EllipseShape" GroupName="Shape" Style="{StaticResource ToolButton}"
-                                 Padding="6" ToolTip="{x:Static l:L.ShapeEllipseTip}" Click="OnShapeClick">
-                        <Path Style="{StaticResource ShapeIcon}" Data="M1,9 A8,6.5 0 1 1 17,9 A8,6.5 0 1 1 1,9 Z" />
-                    </RadioButton>
-                    <RadioButton x:Name="LassoShape" GroupName="Shape" Style="{StaticResource ToolButton}"
-                                 Padding="6" ToolTip="{x:Static l:L.ShapeLassoTip}" Click="OnShapeClick">
-                        <Path Style="{StaticResource ShapeIcon}"
-                              Data="M2,11 C0,6 4,1.5 8,3.5 C10.5,4.8 11.5,1.5 14,2.5 C18,4 17.5,9 14.5,10.5 C12,11.8 13.5,15.5 10,16 C6.5,16.5 3.5,14.8 2,11 Z" />
-                    </RadioButton>
-                </StackPanel>
-                <Rectangle Width="1" Fill="#55FFFFFF" Margin="6,4" />
-                <RadioButton x:Name="RedactTool" GroupName="Tool" Style="{StaticResource ToolButton}"
-                             Content="{x:Static l:L.ToolRedact}" ToolTip="{x:Static l:L.ToolRedactTip}" Checked="OnToolChanged" />
-                <RadioButton x:Name="CropTool" GroupName="Tool" Style="{StaticResource ToolButton}"
-                             Content="{x:Static l:L.ToolCrop}" ToolTip="{x:Static l:L.ToolCropTip}" Checked="OnToolChanged" />
-                <ToggleButton x:Name="BlurButton" Style="{StaticResource ToolButton}"
-                              Content="{x:Static l:L.ToolBlur}" ToolTip="{x:Static l:L.ToolBlurTip}" Click="OnBlurClick" />
-                <StackPanel x:Name="BlurPanel" Orientation="Horizontal" Visibility="Collapsed" ToolTip="{x:Static l:L.BlurLevelTip}"
-                            Background="Transparent" PreviewMouseWheel="OnBlurWheel">
-                    <Slider x:Name="BlurSlider" Minimum="1" Maximum="10" Width="90" Margin="4,0,2,0" VerticalAlignment="Center"
-                            TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" Focusable="False"
-                            ValueChanged="OnBlurLevel" />
-                    <TextBlock Text="{Binding Value, ElementName=BlurSlider}" Foreground="#F2F2F2" Width="18"
-                               TextAlignment="Center" VerticalAlignment="Center" />
-                </StackPanel>
-                <Rectangle Width="1" Fill="#55FFFFFF" Margin="6,4" />
-                <Button x:Name="UndoButton" Style="{StaticResource ToolButton}" Content="↶" ToolTip="{x:Static l:L.UndoTip}" Click="OnUndo" />
-                <Button x:Name="RedoButton" Style="{StaticResource ToolButton}" Content="↷" ToolTip="{x:Static l:L.RedoTip}" Click="OnRedo" />
-                <Rectangle Width="1" Fill="#55FFFFFF" Margin="6,4" />
-                <Button x:Name="SaveButton" Style="{StaticResource ToolButton}" Content="{x:Static l:L.StripSave}"
-                        ToolTip="{x:Static l:L.SaveTip}" Click="OnSaveMenu">
-                    <Button.ContextMenu>
-                        <ContextMenu>
-                            <MenuItem Header="{x:Static l:L.SaveClean}" InputGestureText="Ctrl+S" Click="OnSaveClean" />
-                            <MenuItem Header="{x:Static l:L.SaveWithComments}" InputGestureText="Ctrl+Shift+S" Click="OnSaveWithComments" />
-                        </ContextMenu>
-                    </Button.ContextMenu>
-                </Button>
-                <Button Style="{StaticResource ToolButton}" Content="{x:Static l:L.Done}" FontWeight="SemiBold" Click="OnDone" />
-                <Button Style="{StaticResource ToolButton}" Content="{x:Static l:L.CancelEsc}" Click="OnCancel" />
-            </StackPanel>
-        </Border>
+        <!-- Dockable toolbar grid (supports Top, Bottom, Left, Right) -->
+        <Grid x:Name="Toolbar" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="14,12,14,0" Cursor="Arrow">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Primary tool strip -->
+            <Viewbox x:Name="PrimaryBarHost" Grid.Row="0" Grid.Column="0" Stretch="Uniform" StretchDirection="DownOnly">
+                <Border Background="#E8202124" CornerRadius="10" Padding="5">
+                    <StackPanel x:Name="PrimaryBarStack" Orientation="Horizontal">
+                        <RadioButton x:Name="MarkTool" GroupName="Tool" IsChecked="True" Style="{StaticResource ToolButton}"
+                                     Content="{x:Static l:L.ToolMark}" ToolTip="{x:Static l:L.ToolMarkTip}" Checked="OnToolChanged" />
+                        <RadioButton x:Name="RedactTool" GroupName="Tool" Style="{StaticResource ToolButton}"
+                                     Content="{x:Static l:L.ToolRedact}" ToolTip="{x:Static l:L.ToolRedactTip}" Checked="OnToolChanged" />
+                        <RadioButton x:Name="CropTool" GroupName="Tool" Style="{StaticResource ToolButton}"
+                                     Content="{x:Static l:L.ToolCrop}" ToolTip="{x:Static l:L.ToolCropTip}" Checked="OnToolChanged" />
+                        <ToggleButton x:Name="BlurButton" Style="{StaticResource ToolButton}"
+                                      Content="{x:Static l:L.ToolBlur}" ToolTip="{x:Static l:L.ToolBlurTip}" Click="OnBlurClick" />
+                        <StackPanel x:Name="BlurPanel" Orientation="Horizontal" Visibility="Collapsed" ToolTip="{x:Static l:L.BlurLevelTip}"
+                                    Background="Transparent" HorizontalAlignment="Center" PreviewMouseWheel="OnBlurWheel">
+                            <Slider x:Name="BlurSlider" Minimum="1" Maximum="10" Width="74" Margin="4,0,2,0" VerticalAlignment="Center"
+                                    TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" Focusable="False"
+                                    ValueChanged="OnBlurLevel" />
+                            <TextBlock Text="{Binding Value, ElementName=BlurSlider}" Foreground="#F2F2F2" Width="18"
+                                       TextAlignment="Center" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Rectangle x:Name="Sep1" Width="1" Fill="#44FFFFFF" Margin="5,4" />
+                        <RadioButton x:Name="LineTool" GroupName="Tool" Style="{StaticResource ToolButton}"
+                                     Content="{x:Static l:L.ToolLine}" ToolTip="{x:Static l:L.ToolLineTip}" Checked="OnToolChanged" />
+                        <RadioButton x:Name="ArrowTool" GroupName="Tool" Style="{StaticResource ToolButton}"
+                                     Content="{x:Static l:L.ToolArrow}" ToolTip="{x:Static l:L.ToolArrowTip}" Checked="OnToolChanged" />
+                        <RadioButton x:Name="ShapeDrawTool" GroupName="Tool" Style="{StaticResource ToolButton}"
+                                     Content="{x:Static l:L.ToolShape}" ToolTip="{x:Static l:L.ToolShapeTip}" Checked="OnToolChanged" />
+                        <RadioButton x:Name="StickerTool" GroupName="Tool" Style="{StaticResource ToolButton}"
+                                     Content="{x:Static l:L.ToolSticker}" ToolTip="{x:Static l:L.ToolStickerTip}" Checked="OnToolChanged" />
+                        <RadioButton x:Name="TextTool" GroupName="Tool" Style="{StaticResource ToolButton}"
+                                     Content="{x:Static l:L.ToolText}" ToolTip="{x:Static l:L.ToolTextTip}" Checked="OnToolChanged" />
+                        <RadioButton x:Name="WatermarkTool" GroupName="Tool" Style="{StaticResource ToolButton}"
+                                     Content="{x:Static l:L.ToolWatermark}" ToolTip="{x:Static l:L.ToolWatermarkTip}" Checked="OnToolChanged" />
+                        <RadioButton x:Name="DeleteTool" GroupName="Tool" Style="{StaticResource DangerToolButton}"
+                                     Content="{x:Static l:L.ToolDelete}" ToolTip="{x:Static l:L.ToolDeleteTip}" Checked="OnToolChanged" />
+                        <Rectangle x:Name="Sep2" Width="1" Fill="#44FFFFFF" Margin="5,4" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button x:Name="UndoButton" Style="{StaticResource ToolButton}" Content="↶" ToolTip="{x:Static l:L.UndoTip}" Click="OnUndo" />
+                            <Button x:Name="RedoButton" Style="{StaticResource ToolButton}" Content="↷" ToolTip="{x:Static l:L.RedoTip}" Click="OnRedo" />
+                            <Button x:Name="DockButton" Style="{StaticResource ToolButton}" Content="◰" ToolTip="{x:Static l:L.DockButtonTip}" Click="OnDockMenu">
+                                <Button.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem x:Name="DockTopItem" Header="{x:Static l:L.DockTop}" Click="OnDockTop" />
+                                        <MenuItem x:Name="DockBottomItem" Header="{x:Static l:L.DockBottom}" Click="OnDockBottom" />
+                                        <MenuItem x:Name="DockLeftItem" Header="{x:Static l:L.DockLeft}" Click="OnDockLeft" />
+                                        <MenuItem x:Name="DockRightItem" Header="{x:Static l:L.DockRight}" Click="OnDockRight" />
+                                    </ContextMenu>
+                                </Button.ContextMenu>
+                            </Button>
+                        </StackPanel>
+                        <Rectangle x:Name="Sep3" Width="1" Fill="#44FFFFFF" Margin="5,4" />
+                        <Button x:Name="SaveButton" Style="{StaticResource ToolButton}" Content="{x:Static l:L.StripSave}"
+                                ToolTip="{x:Static l:L.SaveTip}" Click="OnSaveMenu">
+                            <Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="{x:Static l:L.SaveClean}" InputGestureText="Ctrl+S" Click="OnSaveClean" />
+                                    <MenuItem Header="{x:Static l:L.SaveWithComments}" InputGestureText="Ctrl+Shift+S" Click="OnSaveWithComments" />
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+                        <Button Style="{StaticResource ToolButton}" Content="{x:Static l:L.Done}" FontWeight="SemiBold" Click="OnDone" />
+                        <Button Style="{StaticResource ToolButton}" Content="{x:Static l:L.CancelEsc}" Click="OnCancel" />
+                    </StackPanel>
+                </Border>
+            </Viewbox>
+
+            <!-- Secondary contextual options panel -->
+            <Viewbox x:Name="OptionsBarHost" Grid.Row="1" Grid.Column="0" Stretch="Uniform" StretchDirection="DownOnly"
+                     HorizontalAlignment="Center" Margin="0,5,0,0">
+                <Border x:Name="ToolOptionsBar" Visibility="Visible" Background="#E8202124" CornerRadius="10" Padding="6,5">
+                    <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
+                        <WrapPanel x:Name="MainOptionsRow" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <!-- Mark shapes -->
+                            <StackPanel x:Name="ShapeTools" Orientation="Horizontal">
+                                <RadioButton x:Name="RectangleShape" GroupName="Shape" IsChecked="True" Style="{StaticResource ToolButton}"
+                                             Padding="6" ToolTip="{x:Static l:L.ShapeRectangleTip}" Click="OnShapeClick">
+                                    <Path Style="{StaticResource ShapeIcon}" Data="M1,3 H17 V15 H1 Z" />
+                                </RadioButton>
+                                <RadioButton x:Name="EllipseShape" GroupName="Shape" Style="{StaticResource ToolButton}"
+                                             Padding="6" ToolTip="{x:Static l:L.ShapeEllipseTip}" Click="OnShapeClick">
+                                    <Path Style="{StaticResource ShapeIcon}" Data="M1,9 A8,6.5 0 1 1 17,9 A8,6.5 0 1 1 1,9 Z" />
+                                </RadioButton>
+                                <RadioButton x:Name="LassoShape" GroupName="Shape" Style="{StaticResource ToolButton}"
+                                             Padding="6" ToolTip="{x:Static l:L.ShapeLassoTip}" Click="OnShapeClick">
+                                    <Path Style="{StaticResource ShapeIcon}"
+                                          Data="M2,11 C0,6 4,1.5 8,3.5 C10.5,4.8 11.5,1.5 14,2.5 C18,4 17.5,9 14.5,10.5 C12,11.8 13.5,15.5 10,16 C6.5,16.5 3.5,14.8 2,11 Z" />
+                                </RadioButton>
+                            </StackPanel>
+
+                            <!-- Redact brush thickness -->
+                            <StackPanel x:Name="RedactOptionsPanel" Orientation="Horizontal" Visibility="Collapsed" VerticalAlignment="Center"
+                                        ToolTip="{x:Static l:L.BrushSizeTip}" Background="Transparent" PreviewMouseWheel="OnRedactBrushWheel">
+                                <Slider x:Name="RedactBrushSlider" Minimum="8" Maximum="160" Width="110" Margin="4,0,4,0"
+                                        VerticalAlignment="Center" TickFrequency="4" IsSnapToTickEnabled="True"
+                                        IsMoveToPointEnabled="True" Focusable="False" ValueChanged="OnRedactBrushChanged" />
+                                <TextBlock Text="{Binding Value, ElementName=RedactBrushSlider}" Foreground="#F2F2F2" Width="28"
+                                           TextAlignment="Center" VerticalAlignment="Center" />
+                            </StackPanel>
+
+                            <!-- Line mode -->
+                            <StackPanel x:Name="LineOptionsPanel" Orientation="Horizontal" Visibility="Collapsed">
+                                <RadioButton x:Name="LineFreehandMode" GroupName="LineMode" IsChecked="True" Style="{StaticResource ToolButton}"
+                                             Padding="6" ToolTip="{x:Static l:L.LineFreehandTip}" Checked="OnLineModeChanged">
+                                    <Path Style="{StaticResource ShapeIcon}" Data="M2,13 C5,4 9,15 12,7 C14,3 16,9 16,6" />
+                                </RadioButton>
+                                <RadioButton x:Name="LineStraightMode" GroupName="LineMode" Style="{StaticResource ToolButton}"
+                                             Padding="6" ToolTip="{x:Static l:L.LineStraightTip}" Checked="OnLineModeChanged">
+                                    <Path Style="{StaticResource ShapeIcon}" Data="M2,15 L16,3" />
+                                </RadioButton>
+                                <Rectangle Width="1" Fill="#44FFFFFF" Margin="6,4" />
+                            </StackPanel>
+
+                            <!-- Arrow curve & preset styles -->
+                            <WrapPanel x:Name="ArrowOptionsPanel" Orientation="Horizontal" Visibility="Collapsed" VerticalAlignment="Center">
+                                <RadioButton x:Name="ArrowStraightMode" GroupName="ArrowCurve" IsChecked="True" Style="{StaticResource ToolButton}"
+                                             Padding="6" ToolTip="{x:Static l:L.ArrowStraightTip}" Checked="OnArrowCurveChanged">
+                                    <Path Style="{StaticResource ShapeIcon}" Data="M2,15 L15,3 M9,3 H15 V9" />
+                                </RadioButton>
+                                <RadioButton x:Name="ArrowCurvedMode" GroupName="ArrowCurve" Style="{StaticResource ToolButton}"
+                                             Padding="6" ToolTip="{x:Static l:L.ArrowCurvedTip}" Checked="OnArrowCurveChanged">
+                                    <Path Style="{StaticResource ShapeIcon}" Data="M2,14 Q6,2 15,5 M10,2 L15,5 L11,10" />
+                                </RadioButton>
+                                <Rectangle Width="1" Fill="#44FFFFFF" Margin="5,4" />
+                                <RadioButton x:Name="ArrowClassicStyle" GroupName="ArrowStyle" IsChecked="True" Style="{StaticResource ToolButton}"
+                                             Padding="6" ToolTip="{x:Static l:L.ArrowStyleClassicTip}" Checked="OnArrowStyleChanged">
+                                    <Path Style="{StaticResource ShapeIcon}"
+                                          Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                          Data="M2,14 L12,6 M16,3 L9,5 L12,7 L12,11 Z" />
+                                </RadioButton>
+                                <RadioButton x:Name="ArrowOpenStyle" GroupName="ArrowStyle" Style="{StaticResource ToolButton}"
+                                             Padding="6" ToolTip="{x:Static l:L.ArrowStyleOpenTip}" Checked="OnArrowStyleChanged">
+                                    <Path Style="{StaticResource ShapeIcon}" Data="M2,14 L15,4 M8,4 L15,4 L13,11" />
+                                </RadioButton>
+                                <RadioButton x:Name="ArrowDoubleStyle" GroupName="ArrowStyle" Style="{StaticResource ToolButton}"
+                                             Padding="6" ToolTip="{x:Static l:L.ArrowStyleDoubleTip}" Checked="OnArrowStyleChanged">
+                                    <Path Style="{StaticResource ShapeIcon}" Data="M3,15 L15,3 M3,9 V15 H9 M9,3 H15 V9" />
+                                </RadioButton>
+                                <RadioButton x:Name="ArrowBlockStyle" GroupName="ArrowStyle" Style="{StaticResource ToolButton}"
+                                             Padding="6" ToolTip="{x:Static l:L.ArrowStyleBlockTip}" Checked="OnArrowStyleChanged">
+                                    <Path Style="{StaticResource ShapeIcon}"
+                                          Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                          Data="M2,12 L10,7 L8,4 L16,5 L12,12 L11,9 L3,14 Z" />
+                                </RadioButton>
+                                <Rectangle Width="1" Fill="#44FFFFFF" Margin="5,4" />
+                            </WrapPanel>
+
+                            <!-- Geometric shape presets & outline/filled toggle -->
+                            <WrapPanel x:Name="ShapeDrawOptionsPanel" Orientation="Horizontal" Visibility="Collapsed" VerticalAlignment="Center">
+                                <RadioButton x:Name="GeoRectButton" GroupName="GeoShape" IsChecked="True" Style="{StaticResource ToolButton}"
+                                             Padding="6" ToolTip="{x:Static l:L.ShapeGeoRectTip}" Checked="OnGeoShapeChanged">
+                                    <Path Style="{StaticResource ShapeIcon}" Data="M2,3 H16 V15 H2 Z" />
+                                </RadioButton>
+                                <RadioButton x:Name="GeoEllipseButton" GroupName="GeoShape" Style="{StaticResource ToolButton}"
+                                             Padding="6" ToolTip="{x:Static l:L.ShapeGeoEllipseTip}" Checked="OnGeoShapeChanged">
+                                    <Path Style="{StaticResource ShapeIcon}" Data="M1,9 A8,6.5 0 1 1 17,9 A8,6.5 0 1 1 1,9 Z" />
+                                </RadioButton>
+                                <RadioButton x:Name="GeoTriangleButton" GroupName="GeoShape" Style="{StaticResource ToolButton}"
+                                             Padding="6" ToolTip="{x:Static l:L.ShapeGeoTriangleTip}" Checked="OnGeoShapeChanged">
+                                    <Path Style="{StaticResource ShapeIcon}" Data="M9,2 L16.5,15.5 H1.5 Z" />
+                                </RadioButton>
+                                <RadioButton x:Name="GeoDiamondButton" GroupName="GeoShape" Style="{StaticResource ToolButton}"
+                                             Padding="6" ToolTip="{x:Static l:L.ShapeGeoDiamondTip}" Checked="OnGeoShapeChanged">
+                                    <Path Style="{StaticResource ShapeIcon}" Data="M9,1.5 L16.5,9 L9,16.5 L1.5,9 Z" />
+                                </RadioButton>
+                                <RadioButton x:Name="GeoStarButton" GroupName="GeoShape" Style="{StaticResource ToolButton}"
+                                             Padding="6" ToolTip="{x:Static l:L.ShapeGeoStarTip}" Checked="OnGeoShapeChanged">
+                                    <Path Style="{StaticResource ShapeIcon}" Data="M9,1.5 L11.3,6.4 L16.6,7.1 L12.7,10.8 L13.7,16 L9,13.5 L4.3,16 L5.3,10.8 L1.4,7.1 L6.7,6.4 Z" />
+                                </RadioButton>
+                                <Rectangle Width="1" Fill="#44FFFFFF" Margin="5,4" />
+                                <RadioButton x:Name="ShapeOutlineRadio" GroupName="GeoFill" IsChecked="True" Style="{StaticResource ToolButton}"
+                                             Padding="8,4" Content="{x:Static l:L.ShapeOutlineMode}" Checked="OnGeoFillChanged" />
+                                <RadioButton x:Name="ShapeFilledRadio" GroupName="GeoFill" Style="{StaticResource ToolButton}"
+                                             Padding="8,4" Content="{x:Static l:L.ShapeFilledMode}" Checked="OnGeoFillChanged" />
+                                <Rectangle Width="1" Fill="#44FFFFFF" Margin="5,4" />
+                            </WrapPanel>
+
+                            <!-- Text font, custom fonts & bold options -->
+                            <WrapPanel x:Name="TextOptionsPanel" Orientation="Horizontal" Visibility="Collapsed" VerticalAlignment="Center">
+                                <RadioButton x:Name="FontSansButton" GroupName="TextFont" IsChecked="True" Style="{StaticResource ToolButton}"
+                                             Padding="7,4" FontFamily="Segoe UI" Content="{x:Static l:L.FontSans}" Checked="OnTextFontChanged" />
+                                <RadioButton x:Name="FontSerifButton" GroupName="TextFont" Style="{StaticResource ToolButton}"
+                                             Padding="7,4" FontFamily="Georgia" Content="{x:Static l:L.FontSerif}" Checked="OnTextFontChanged" />
+                                <RadioButton x:Name="FontMonoButton" GroupName="TextFont" Style="{StaticResource ToolButton}"
+                                             Padding="7,4" FontFamily="Consolas" Content="{x:Static l:L.FontMono}" Checked="OnTextFontChanged" />
+                                <RadioButton x:Name="FontHandButton" GroupName="TextFont" Style="{StaticResource ToolButton}"
+                                             Padding="7,4" FontFamily="Segoe Print" Content="{x:Static l:L.FontHandwriting}" Checked="OnTextFontChanged" />
+                                <RadioButton x:Name="FontDisplayButton" GroupName="TextFont" Style="{StaticResource ToolButton}"
+                                             Padding="7,4" FontFamily="Impact" Content="{x:Static l:L.FontDisplay}" Checked="OnTextFontChanged" />
+                                <StackPanel x:Name="CustomFontButtons" Orientation="Horizontal" VerticalAlignment="Center" />
+                                <Button x:Name="UploadFontButton" Style="{StaticResource ToolButton}" Padding="7,4" Content="+"
+                                        FontWeight="Bold" ToolTip="{x:Static l:L.UploadFontTip}" Click="OnUploadFont" />
+                                <Rectangle Width="1" Fill="#44FFFFFF" Margin="5,4" />
+                                <ToggleButton x:Name="TextBoldButton" Style="{StaticResource ToolButton}" Padding="8,4"
+                                              FontWeight="Bold" Content="B" ToolTip="{x:Static l:L.TextBoldTip}" Click="OnTextBoldChanged" />
+                                <Rectangle Width="1" Fill="#44FFFFFF" Margin="5,4" />
+                            </WrapPanel>
+
+                            <!-- Shared color palette (basic swatches + HEX/RGB square picker) & thickness/size -->
+                            <WrapPanel x:Name="ColorBarPanel" Orientation="Horizontal" Visibility="Collapsed" VerticalAlignment="Center">
+                                <StackPanel x:Name="ColorPalette" Orientation="Horizontal" VerticalAlignment="Center"
+                                            ToolTip="{x:Static l:L.ColorTip}" />
+                                <Button x:Name="CustomColorButton" Style="{StaticResource ToolButton}" Padding="6,4" Margin="4,0,0,0"
+                                        ToolTip="{x:Static l:L.CustomColorTip}" Click="OnToggleColorPicker">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border x:Name="CustomColorDot" Width="14" Height="14" CornerRadius="7"
+                                                BorderBrush="#CCFFFFFF" BorderThickness="1.2" Margin="0,0,4,0" />
+                                        <TextBlock Text="HEX" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="EyedropperToolbarButton" Style="{StaticResource ToolButton}" Padding="6,4" Margin="2,0,0,0"
+                                        ToolTip="{x:Static l:L.EyedropperTip}" Click="OnStartEyedropper">
+                                    <Path Width="15" Height="15" Stroke="#FFC400" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                          Data="M11.5,2.5 L13.5,4.5 L11,7 L9,5 Z M9.5,5.5 L3,12 L2,14 L4,13 L10.5,6.5" />
+                                </Button>
+                                <Rectangle Width="1" Fill="#44FFFFFF" Margin="6,4" />
+                                <StackPanel x:Name="ThicknessPanel" Orientation="Horizontal" VerticalAlignment="Center"
+                                            ToolTip="{x:Static l:L.ThicknessTip}" Background="Transparent" PreviewMouseWheel="OnThicknessWheel">
+                                    <Slider x:Name="ThicknessSlider" Minimum="2" Maximum="24" Width="88" Margin="4,0,2,0"
+                                            VerticalAlignment="Center" TickFrequency="1" IsSnapToTickEnabled="True"
+                                            IsMoveToPointEnabled="True" Focusable="False" ValueChanged="OnThicknessChanged" />
+                                    <TextBlock x:Name="ThicknessLabel" Text="{Binding Value, ElementName=ThicknessSlider}"
+                                               Foreground="#F2F2F2" Width="26" TextAlignment="Center" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </WrapPanel>
+
+                            <!-- Sticker categories (including Custom + upload), tiles, and size -->
+                            <WrapPanel x:Name="StickerOptionsPanel" Orientation="Horizontal" Visibility="Collapsed" VerticalAlignment="Center">
+                                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <RadioButton x:Name="PopularCategory" GroupName="StickerCat" IsChecked="True" Style="{StaticResource ToolButton}"
+                                                 Padding="7,4" Content="{x:Static l:L.StickerCategoryPopular}" Checked="OnStickerCategoryChanged" />
+                                    <RadioButton x:Name="CuteCategory" GroupName="StickerCat" Style="{StaticResource ToolButton}"
+                                                 Padding="7,4" Content="{x:Static l:L.StickerCategoryCute}" Checked="OnStickerCategoryChanged" />
+                                    <RadioButton x:Name="HolidayCategory" GroupName="StickerCat" Style="{StaticResource ToolButton}"
+                                                 Padding="7,4" Content="{x:Static l:L.StickerCategoryHoliday}" Checked="OnStickerCategoryChanged" />
+                                    <RadioButton x:Name="CustomCategory" GroupName="StickerCat" Style="{StaticResource ToolButton}"
+                                                 Padding="7,4" Content="{x:Static l:L.StickerCategoryCustom}" Checked="OnStickerCategoryChanged" />
+                                    <Button x:Name="UploadStickerButton" Style="{StaticResource ToolButton}" Padding="7,4" Content="+"
+                                            FontWeight="Bold" ToolTip="{x:Static l:L.UploadStickerTip}" Click="OnUploadSticker" />
+                                </WrapPanel>
+                                <Rectangle Width="1" Fill="#44FFFFFF" Margin="5,4" />
+                                <WrapPanel x:Name="StickerButtons" Orientation="Horizontal" VerticalAlignment="Center" />
+                                <Rectangle Width="1" Fill="#44FFFFFF" Margin="5,4" />
+                                <StackPanel x:Name="StickerSizePanel" Orientation="Horizontal" VerticalAlignment="Center"
+                                            ToolTip="{x:Static l:L.StickerSizeTip}" Background="Transparent" PreviewMouseWheel="OnStickerSizeWheel">
+                                    <Slider x:Name="StickerSizeSlider" Minimum="28" Maximum="160" Width="82" Margin="4,0,2,0"
+                                            VerticalAlignment="Center" TickFrequency="4" IsSnapToTickEnabled="True"
+                                            IsMoveToPointEnabled="True" Focusable="False" ValueChanged="OnStickerSizeChanged" />
+                                    <TextBlock Text="{Binding Value, ElementName=StickerSizeSlider}"
+                                               Foreground="#F2F2F2" Width="28" TextAlignment="Center" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </WrapPanel>
+                        </WrapPanel>
+
+                        <!-- Watermark controls -->
+                        <StackPanel x:Name="WatermarkOptionsPanel" Orientation="Vertical" Visibility="Collapsed">
+                            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <Grid Width="170" Margin="0,0,4,0">
+                                    <TextBox x:Name="WatermarkTextBox" Style="{StaticResource DarkInput}"
+                                             TextChanged="OnWatermarkTextChanged" PreviewKeyDown="OnWatermarkTextKeyDown" />
+                                    <TextBlock x:Name="WatermarkPlaceholder" Text="{x:Static l:L.WatermarkTextPlaceholder}"
+                                               Foreground="#88FFFFFF" Margin="8,0,0,0" VerticalAlignment="Center"
+                                               IsHitTestVisible="False" />
+                                </Grid>
+                                <Rectangle Width="1" Fill="#44FFFFFF" Margin="4,4" />
+                                <RadioButton x:Name="WmSingleMode" GroupName="WmMode" IsChecked="True" Style="{StaticResource ToolButton}"
+                                             Content="{x:Static l:L.WatermarkSingle}" ToolTip="{x:Static l:L.WatermarkSingleTip}" Checked="OnWatermarkModeChanged" />
+                                <StackPanel x:Name="WmFramePanel" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <RadioButton x:Name="WmFrameNone" GroupName="WmFrame" IsChecked="True" Style="{StaticResource ToolButton}"
+                                                 Padding="6,4" Content="T" FontWeight="SemiBold" ToolTip="{x:Static l:L.WatermarkFrameNoneTip}" Checked="OnWatermarkFrameChanged" />
+                                    <RadioButton x:Name="WmFrameCircle" GroupName="WmFrame" Style="{StaticResource ToolButton}"
+                                                 Padding="5" ToolTip="{x:Static l:L.WatermarkFrameCircleTip}" Checked="OnWatermarkFrameChanged">
+                                        <Path Style="{StaticResource ShapeIcon}" Data="M9,2 A7,7 0 1 1 8.99,2 Z" />
+                                    </RadioButton>
+                                    <RadioButton x:Name="WmFrameTriangle" GroupName="WmFrame" Style="{StaticResource ToolButton}"
+                                                 Padding="5" ToolTip="{x:Static l:L.WatermarkFrameTriangleTip}" Checked="OnWatermarkFrameChanged">
+                                        <Path Style="{StaticResource ShapeIcon}" Data="M9,2 L16.5,15.5 H1.5 Z" />
+                                    </RadioButton>
+                                    <RadioButton x:Name="WmFrameSquare" GroupName="WmFrame" Style="{StaticResource ToolButton}"
+                                                 Padding="5" ToolTip="{x:Static l:L.WatermarkFrameSquareTip}" Checked="OnWatermarkFrameChanged">
+                                        <Path Style="{StaticResource ShapeIcon}" Data="M2.5,2.5 H15.5 V15.5 H2.5 Z" />
+                                    </RadioButton>
+                                </StackPanel>
+                                <RadioButton x:Name="WmBandMode" GroupName="WmMode" Style="{StaticResource ToolButton}"
+                                             Content="{x:Static l:L.WatermarkBand}" ToolTip="{x:Static l:L.WatermarkBandTip}" Checked="OnWatermarkModeChanged" />
+                                <RadioButton x:Name="WmHorizontalMode" GroupName="WmMode" Style="{StaticResource ToolButton}"
+                                             Content="{x:Static l:L.WatermarkHorizontal}" ToolTip="{x:Static l:L.WatermarkHorizontalTip}" Checked="OnWatermarkModeChanged" />
+                                <RadioButton x:Name="WmDiagonalMode" GroupName="WmMode" Style="{StaticResource ToolButton}"
+                                             Content="{x:Static l:L.WatermarkDiagonal}" ToolTip="{x:Static l:L.WatermarkDiagonalTip}" Checked="OnWatermarkModeChanged" />
+                                <ToggleButton x:Name="WmBlurToggle" Style="{StaticResource ToolButton}" Visibility="Collapsed"
+                                              Content="{x:Static l:L.WatermarkBlurred}" ToolTip="{x:Static l:L.WatermarkBlurredTip}" Click="OnWatermarkBlurToggled" />
+                                <Button x:Name="WmClearButton" Style="{StaticResource ToolButton}" Visibility="Collapsed"
+                                        Content="{x:Static l:L.WatermarkClear}" Foreground="#FF8A80" Click="OnWatermarkClear" />
+                            </WrapPanel>
+                            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,5,0,0">
+                                <StackPanel x:Name="WmColorPalette" Orientation="Horizontal" VerticalAlignment="Center"
+                                            ToolTip="{x:Static l:L.ColorTip}" />
+                                <Button x:Name="WmCustomColorButton" Style="{StaticResource ToolButton}" Padding="6,3" Margin="4,0,0,0"
+                                        ToolTip="{x:Static l:L.CustomColorTip}" Click="OnToggleColorPicker">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border x:Name="WmCustomColorDot" Width="14" Height="14" CornerRadius="7"
+                                                BorderBrush="#CCFFFFFF" BorderThickness="1.2" Margin="0,0,4,0" />
+                                        <TextBlock Text="HEX" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="WmEyedropperButton" Style="{StaticResource ToolButton}" Padding="6,3" Margin="2,0,0,0"
+                                        ToolTip="{x:Static l:L.EyedropperTip}" Click="OnStartEyedropper">
+                                    <Path Width="15" Height="15" Stroke="#FFC400" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                          Data="M11.5,2.5 L13.5,4.5 L11,7 L9,5 Z M9.5,5.5 L3,12 L2,14 L4,13 L10.5,6.5" />
+                                </Button>
+                                <Rectangle Width="1" Fill="#44FFFFFF" Margin="6,4" />
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" ToolTip="{x:Static l:L.TextSizeTip}"
+                                            Background="Transparent" PreviewMouseWheel="OnWatermarkSizeWheel">
+                                    <TextBlock Text="Aa" Foreground="#B0FFFFFF" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                    <Slider x:Name="WmSizeSlider" Minimum="14" Maximum="96" Width="80" VerticalAlignment="Center"
+                                            TickFrequency="2" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" Focusable="False"
+                                            ValueChanged="OnWatermarkSizeChanged" />
+                                    <TextBlock Text="{Binding Value, ElementName=WmSizeSlider}" Foreground="#F2F2F2" Width="24"
+                                               TextAlignment="Center" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <Rectangle Width="1" Fill="#44FFFFFF" Margin="6,4" />
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" ToolTip="{x:Static l:L.WatermarkOpacityTip}"
+                                            Background="Transparent" PreviewMouseWheel="OnWatermarkOpacityWheel">
+                                    <TextBlock Text="◐" Foreground="#B0FFFFFF" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                    <Slider x:Name="WmOpacitySlider" Minimum="10" Maximum="90" Width="80" VerticalAlignment="Center"
+                                            TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" Focusable="False"
+                                            ValueChanged="OnWatermarkOpacityChanged" />
+                                    <TextBlock x:Name="WmOpacityLabel" Foreground="#F2F2F2" Width="34"
+                                               TextAlignment="Center" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </WrapPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Viewbox>
+
+            <!-- Reusable 2D Color Square + Hue + Recent Colors + Eyedropper + HEX/RGB Picker -->
+            <ui:ColorPickerControl x:Name="ColorPickerPopup" Grid.Row="2" Grid.Column="0" Visibility="Collapsed"
+                                   ShowEyedropper="True" HorizontalAlignment="Center" Margin="0,6,0,0" />
+        </Grid>
 
         <Border x:Name="Toast" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center"
-                Margin="0,70,0,0" Background="#E6202124" CornerRadius="8" Padding="12,8" IsHitTestVisible="False">
+                Margin="0,115,0,0" Background="#E8202124" CornerRadius="8" Padding="12,8" IsHitTestVisible="False">
             <TextBlock x:Name="ToastText" Foreground="White" TextWrapping="Wrap" MaxWidth="900" />
         </Border>
     </Grid>

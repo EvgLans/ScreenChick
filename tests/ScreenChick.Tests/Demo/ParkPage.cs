@@ -10,7 +10,7 @@ namespace ScreenChick.Tests.Demo;
 /// A made-up city park's page with something for every tool to point at: a dull button, ducklings, a pond
 /// of no regular shape, a typo and an address to hide. Nothing on it is for sale.
 /// </summary>
-internal sealed class ParkPage(bool english)
+internal sealed class ParkPage(bool english, bool winter = false)
 {
     public static readonly Rect Button = new(836, 350, 372, 46);
     public static readonly Rect Ducks = new(350, 322, 218, 92);
@@ -39,7 +39,7 @@ internal sealed class ParkPage(bool english)
 
     public BitmapSource Draw() => Stage.Draw(dc =>
     {
-        dc.DrawRectangle(Solid(0xF1, 0xF5, 0xEE), null, Bounds);
+        dc.DrawRectangle(winter ? Solid(0xEC, 0xF3, 0xFA) : Solid(0xF1, 0xF5, 0xEE), null, Bounds);
         DrawHeader(dc);
         DrawHero(dc);
         DrawToday(dc);
@@ -48,6 +48,7 @@ internal sealed class ParkPage(bool english)
         DrawNews(dc);
     });
 
+    private Brush Accent => winter ? Solid(0x1E, 0x5B, 0x7A) : Green;
     private static readonly Brush Green = Solid(0x2E, 0x7D, 0x4F);
     private static readonly Brush Water = Solid(0x7F, 0xC1, 0xE0);
     private static readonly Brush DeepWater = Solid(0x6A, 0xB0, 0xD3);
@@ -56,9 +57,9 @@ internal sealed class ParkPage(bool english)
     {
         dc.DrawRectangle(White, null, new Rect(0, 0, Width, 64));
         dc.DrawLine(Line, new Point(0, 64), new Point(Width, 64));
-        dc.DrawEllipse(Green, null, new Point(66, 32), 16, 16);
-        dc.DrawEllipse(Solid(0xBF, 0xE3, 0xC8), null, new Point(66, 36), 9, 5);
-        dc.DrawText(Text(T("Тихий пруд", "Quiet Pond"), 22, Green, FontWeights.Bold), new Point(94, 15));
+        dc.DrawEllipse(Accent, null, new Point(66, 32), 16, 16);
+        dc.DrawEllipse(winter ? Solid(0xCE, 0xE8, 0xF6) : Solid(0xBF, 0xE3, 0xC8), null, new Point(66, 36), 9, 5);
+        dc.DrawText(Text(T("Тихий пруд", "Quiet Pond"), 22, Accent, FontWeights.Bold), new Point(94, 15));
 
         var x = 300.0;
         foreach (var item in new[] { T("Тропы", "Trails"), T("Птицы", "Birds"), T("Карта", "Map"), T("Новости", "News") })
@@ -67,34 +68,107 @@ internal sealed class ParkPage(bool english)
             dc.DrawText(text, new Point(x, 20));
             x += text.Width + 34;
         }
+        if (winter)
+        {
+            var pill = new Rect(Width - 210, 16, 162, 32);
+            dc.DrawRoundedRectangle(Solid(0xE8, 0xF2, 0xFC), Stroke(Solid(0xBB, 0xD6, 0xEC), 1), pill, 16, 16);
+            Centered(dc, Text(T("❄ Зимний сезон", "❄ Winter season"), 14, Accent, FontWeights.SemiBold), pill.X + pill.Width / 2, pill.Y + 6);
+        }
     }
 
     private void DrawHero(DrawingContext dc)
     {
         var hero = new Rect(48, 92, 740, 330);
         dc.PushClip(new RectangleGeometry(hero, 18, 18));
-        dc.DrawRectangle(Solid(0xD4, 0xEC, 0xF8), null, hero);
-        dc.DrawEllipse(Solid(0xFF, 0xE0, 0x82), null, new Point(690, 156), 34, 34);
-        foreach (var (cx, cy, r) in new[] { (560.0, 150.0, 18.0), (584, 142, 24), (612, 152, 17), (430, 128, 13), (448, 122, 17), (468, 130, 12) })
-            dc.DrawEllipse(White, null, new Point(cx, cy), r * 1.3, r * 0.8);
-        dc.DrawEllipse(Solid(0xB7, 0xDB, 0xA4), null, new Point(230, 420), 330, 170);
-        dc.DrawEllipse(Solid(0xA3, 0xCE, 0x8E), null, new Point(640, 430), 300, 180);
-        dc.DrawRectangle(Solid(0x8F, 0xC0, 0x78), null, new Rect(48, 350, 740, 72));
-        dc.DrawEllipse(Water, null, new Point(470, 392), 300, 74);
-        dc.DrawEllipse(Solid(0x93, 0xCD, 0xE8), null, new Point(500, 382), 210, 40);
+        if (winter)
+        {
+            var sky = new LinearGradientBrush(Color.FromRgb(0xC5, 0xDF, 0xF6), Color.FromRgb(0xE8, 0xF3, 0xFC), new Point(0, 0), new Point(0, 1));
+            sky.Freeze();
+            dc.DrawRectangle(sky, null, hero);
+            dc.DrawEllipse(Solid(0xFF, 0xEE, 0xAD), null, new Point(690, 156), 34, 34);
+            foreach (var (cx, cy, r) in new[] { (560.0, 150.0, 18.0), (584, 142, 24), (612, 152, 17), (430, 128, 13), (448, 122, 17), (468, 130, 12) })
+                dc.DrawEllipse(White, null, new Point(cx, cy), r * 1.3, r * 0.8);
+            // Snowy hills
+            dc.DrawEllipse(Solid(0xE4, 0xEF, 0xF8), null, new Point(230, 420), 330, 170);
+            dc.DrawEllipse(Solid(0xD8, 0xE7, 0xF4), null, new Point(640, 430), 300, 180);
+            dc.DrawRectangle(Solid(0xEE, 0xF5, 0xFC), null, new Rect(48, 350, 740, 72));
+            dc.DrawEllipse(Water, null, new Point(470, 392), 300, 74);
+            dc.DrawEllipse(Solid(0x9A, 0xD4, 0xEE), null, new Point(500, 382), 210, 40);
 
-        DrawTree(dc, 128, 352, 1.1);
-        DrawTree(dc, 210, 340, 0.8);
-        DrawReeds(dc, 716, 372);
-        DrawReeds(dc, 744, 388);
-        DrawDuck(dc, 640, 354, 1.25);
-        DrawDuck(dc, 514, 374, 0.62);
-        DrawDuck(dc, 457, 382, 0.62);
-        DrawDuck(dc, 400, 374, 0.62);
+            DrawSnowyPine(dc, 128, 352, 1.12);
+            DrawSnowyPine(dc, 210, 340, 0.84);
+            DrawReeds(dc, 716, 372);
+            DrawReeds(dc, 744, 388);
+            DrawDuck(dc, 640, 354, 1.25);
+            DrawDuck(dc, 514, 374, 0.62);
+            DrawDuck(dc, 457, 382, 0.62);
+            DrawDuck(dc, 400, 374, 0.62);
 
-        dc.DrawText(Text(T("Парк «Тихий пруд»", "Quiet Pond Park"), 36, Solid(0x1F, 0x4E, 0x35), FontWeights.Bold), new Point(84, 116));
-        dc.DrawText(Text(T("Тропы, птицы и утята в центре города", "Trails, birds and ducklings in the city"), 18, Solid(0x2F, 0x5F, 0x45)), new Point(86, 168));
+            // Soft falling snow specks over hero sky
+            var rng = new Random(77);
+            var speck = Solid(0xFF, 0xFF, 0xFF, 0xCC);
+            for (var i = 0; i < 36; i++)
+                dc.DrawEllipse(speck, null, new Point(hero.X + rng.NextDouble() * hero.Width, hero.Y + rng.NextDouble() * (hero.Height * 0.72)), 2.2, 2.2);
+
+            dc.DrawText(Text(T("Парк «Тихий пруд»", "Quiet Pond Park"), 36, Solid(0x16, 0x3D, 0x5A), FontWeights.Bold), new Point(84, 116));
+            dc.DrawText(Text(T("Зимние тропы, птицы и утята в центре города", "Winter trails, birds and ducklings in the city"), 18, Solid(0x28, 0x52, 0x70)), new Point(86, 168));
+        }
+        else
+        {
+            dc.DrawRectangle(Solid(0xD4, 0xEC, 0xF8), null, hero);
+            dc.DrawEllipse(Solid(0xFF, 0xE0, 0x82), null, new Point(690, 156), 34, 34);
+            foreach (var (cx, cy, r) in new[] { (560.0, 150.0, 18.0), (584, 142, 24), (612, 152, 17), (430, 128, 13), (448, 122, 17), (468, 130, 12) })
+                dc.DrawEllipse(White, null, new Point(cx, cy), r * 1.3, r * 0.8);
+            dc.DrawEllipse(Solid(0xB7, 0xDB, 0xA4), null, new Point(230, 420), 330, 170);
+            dc.DrawEllipse(Solid(0xA3, 0xCE, 0x8E), null, new Point(640, 430), 300, 180);
+            dc.DrawRectangle(Solid(0x8F, 0xC0, 0x78), null, new Rect(48, 350, 740, 72));
+            dc.DrawEllipse(Water, null, new Point(470, 392), 300, 74);
+            dc.DrawEllipse(Solid(0x93, 0xCD, 0xE8), null, new Point(500, 382), 210, 40);
+
+            DrawTree(dc, 128, 352, 1.1);
+            DrawTree(dc, 210, 340, 0.8);
+            DrawReeds(dc, 716, 372);
+            DrawReeds(dc, 744, 388);
+            DrawDuck(dc, 640, 354, 1.25);
+            DrawDuck(dc, 514, 374, 0.62);
+            DrawDuck(dc, 457, 382, 0.62);
+            DrawDuck(dc, 400, 374, 0.62);
+
+            dc.DrawText(Text(T("Парк «Тихий пруд»", "Quiet Pond Park"), 36, Solid(0x1F, 0x4E, 0x35), FontWeights.Bold), new Point(84, 116));
+            dc.DrawText(Text(T("Тропы, птицы и утята в центре города", "Trails, birds and ducklings in the city"), 18, Solid(0x2F, 0x5F, 0x45)), new Point(86, 168));
+        }
         dc.Pop();
+    }
+
+    private static void DrawSnowyPine(DrawingContext dc, double x, double y, double s)
+    {
+        dc.DrawRectangle(Solid(0x6D, 0x4C, 0x41), null, new Rect(x - 6 * s, y - 30 * s, 12 * s, 46 * s));
+        var pine = Solid(0x2E, 0x6B, 0x4F);
+        var snow = Solid(0xF5, 0xFA, 0xFF);
+        (double YOff, double HalfW, double H)[] tiers = [(-22, 40, 42), (-52, 32, 38), (-80, 22, 34)];
+        foreach (var (yo, hw, h) in tiers)
+        {
+            var tri = new StreamGeometry();
+            using (var ctx = tri.Open())
+            {
+                ctx.BeginFigure(new Point(x, y + (yo - h) * s), true, true);
+                ctx.LineTo(new Point(x + hw * s, y + yo * s), true, false);
+                ctx.LineTo(new Point(x - hw * s, y + yo * s), true, false);
+            }
+            tri.Freeze();
+            dc.DrawGeometry(pine, null, tri);
+
+            var cap = new StreamGeometry();
+            using (var ctx = cap.Open())
+            {
+                ctx.BeginFigure(new Point(x, y + (yo - h) * s), true, true);
+                ctx.LineTo(new Point(x + hw * 0.45 * s, y + (yo - h * 0.52) * s), true, false);
+                ctx.LineTo(new Point(x, y + (yo - h * 0.62) * s), true, false);
+                ctx.LineTo(new Point(x - hw * 0.45 * s, y + (yo - h * 0.52) * s), true, false);
+            }
+            cap.Freeze();
+            dc.DrawGeometry(snow, null, cap);
+        }
     }
 
     private static void DrawTree(DrawingContext dc, double x, double y, double s)

@@ -38,6 +38,9 @@ public class LocalizationTests
         texts.Add((nameof(L.TempSize), L.TempSize(2, 1.5)));
         texts.Add((nameof(L.TempDeleted), L.TempDeleted(2)));
         texts.Add((nameof(L.TempLeft), L.TempLeft(2)));
+        texts.Add((nameof(L.CustomAssetsSummary), L.CustomAssetsSummary(2, 1)));
+        foreach (var kind in Enum.GetValues<StickerKind>())
+            texts.Add(($"StickerName.{kind}", L.StickerName(kind)));
         return texts;
     }
 
@@ -64,6 +67,18 @@ public class LocalizationTests
     public void Russian_texts_are_really_russian() => InLanguage(UiLanguage.Russian, () =>
     {
         foreach (var (name, text) in AllTexts()) Assert.True(HasCyrillic(text), $"{name}: {text}");
+    });
+
+    [Fact]
+    public void Russian_texts_avoid_informal_second_person_address() => InLanguage(UiLanguage.Russian, () =>
+    {
+        string[] forbidden = ["ты", "тебе", "тебя", "твой", "твои", "нажми", "убери", "введи", "потяни", "обведи", "скачай", "проверь", "попробуй", "выбери", "поставь", "увеличь", "откажешься"];
+        foreach (var (name, text) in AllTexts())
+        {
+            var words = System.Text.RegularExpressions.Regex.Matches(text.ToLowerInvariant(), @"[а-яё]+").Select(m => m.Value);
+            foreach (var bad in forbidden)
+                Assert.DoesNotContain(bad, words);
+        }
     });
 
     [Theory]
