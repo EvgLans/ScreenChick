@@ -1,0 +1,16 @@
+name: Publish to WinGet
+
+on:
+  release:
+    types: [released]
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - name: Publish to WinGet
+        uses: vedantmgoyal9/winget-releaser@main
+        with:
+          identifier: EvgLans.ScreenChick
+          installers-regex: 'ScreenChick-Setup-.*\.exe$'
+          token: ${{ secrets.WINGET_TOKEN }}
